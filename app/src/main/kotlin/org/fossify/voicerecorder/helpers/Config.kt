@@ -181,6 +181,21 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getString(CALL_FOLDER_URI, "")!!
         set(callFolderUri) = prefs.edit { putString(CALL_FOLDER_URI, callFolderUri) }
 
+    /** When on, new recordings in the call folder are sent to the CRM without opening the app. */
+    var autoSendRecordings: Boolean
+        get() = prefs.getBoolean(AUTO_SEND_RECORDINGS, false)
+        set(autoSendRecordings) = prefs.edit { putBoolean(AUTO_SEND_RECORDINGS, autoSendRecordings) }
+
+    /** Only recordings changed after this time (ms) are sent automatically, so old ones are never sent in bulk. */
+    var autoSendSince: Long
+        get() = prefs.getLong(AUTO_SEND_SINCE, 0L)
+        set(autoSendSince) = prefs.edit { putLong(AUTO_SEND_SINCE, autoSendSince) }
+
+    /** Recordings the CRM refused for good (wrong type or size), so automatic sending does not retry them. */
+    var skippedCallFiles: Set<String>
+        get() = prefs.getStringSet(SKIPPED_CALL_FILES, emptySet())!!.toSet()
+        set(skippedCallFiles) = prefs.edit { putStringSet(SKIPPED_CALL_FILES, skippedCallFiles) }
+
     /** Document URIs of call recordings that were already sent to the CRM. */
     var sentCallFiles: Set<String>
         get() = prefs.getStringSet(SENT_CALL_FILES, emptySet())!!.toSet()

@@ -165,6 +165,8 @@
     <string name="audio_source">Audio source</string>
     <string name="microphone_mode">Microphone mode</string>
     <string name="noise_reduction">Noise reduction</string>
+    <string name="auto_send_recordings">Send recordings automatically</string>
+    <string name="auto_send_needs_setup">Set up CRM connect and choose a call recordings folder first</string>
     <string name="auto_send_lead_audio">Send lead audio automatically</string>
     <string name="bitrate">Bitrate</string>
     <string name="record_after_launch">Start recording automatically after launching the app</string>

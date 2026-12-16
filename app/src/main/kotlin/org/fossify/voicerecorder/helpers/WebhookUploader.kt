@@ -15,6 +15,9 @@ import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** The CRM answered with an error status. [status] is the HTTP code. */
+class WebhookHttpException(val status: Int, message: String) : IOException(message)
+
 /** What the CRM answered after it accepted a recording. [queued] false means saved but not queued. */
 data class WebhookOutcome(val callId: String, val queued: Boolean)
 
@@ -99,6 +102,9 @@ object WebhookUploader {
         }
     }
 
+    /** Uploads [uri] on the calling thread, which must not be the main thread. */
+    fun sendNow(context: Context, uri: Uri, fileName: String): WebhookOutcome = post(context, uri, fileName)
+
     private fun post(context: Context, uri: Uri, fileName: String): WebhookOutcome {
         val config = context.config
         if (!config.isWebhookConfigured) {
@@ -148,7 +154,7 @@ object WebhookUploader {
         val body = (if (ok) connection.inputStream else connection.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
         if (!ok) {
-            throw IOException(errorMessage(context, code, body))
+            throw WebhookHttpException(code, errorMessage(context, code, body))
         }
 
         val data = parse(body)?.optJSONObject("data")

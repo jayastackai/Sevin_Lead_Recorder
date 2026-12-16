@@ -31,6 +31,7 @@ import org.fossify.voicerecorder.extensions.deleteTrashedRecordings
 import org.fossify.voicerecorder.extensions.getAllRecordings
 import org.fossify.voicerecorder.extensions.hasRecordings
 import org.fossify.voicerecorder.extensions.launchFolderPicker
+import org.fossify.voicerecorder.helpers.AutoSendHelper
 import org.fossify.voicerecorder.helpers.BITRATES
 import org.fossify.voicerecorder.helpers.DEFAULT_BITRATE
 import org.fossify.voicerecorder.helpers.DEFAULT_SAMPLING_RATE
@@ -300,10 +301,22 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupAutoSend() {
-        binding.settingsAutoSend.isChecked = config.autoSendLeadAudio
+        binding.settingsAutoSend.isChecked = config.autoSendRecordings
         binding.settingsAutoSendHolder.setOnClickListener {
-            binding.settingsAutoSend.toggle()
-            config.autoSendLeadAudio = binding.settingsAutoSend.isChecked
+            val turnOn = !binding.settingsAutoSend.isChecked
+            if (turnOn && !AutoSendHelper.canRun(this)) {
+                toast(R.string.auto_send_needs_setup)
+                return@setOnClickListener
+            }
+
+            binding.settingsAutoSend.isChecked = turnOn
+            config.autoSendRecordings = turnOn
+            if (turnOn) {
+                // recordings that already exist are not sent, only the ones that arrive from now on
+                config.autoSendSince = System.currentTimeMillis()
+            }
+
+            AutoSendHelper.schedule(this)
         }
     }
 

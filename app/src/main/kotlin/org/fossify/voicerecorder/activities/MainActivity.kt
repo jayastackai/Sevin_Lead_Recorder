@@ -42,6 +42,7 @@ import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.deleteExpiredTrashedRecordings
 import org.fossify.voicerecorder.extensions.ensureStoragePermission
+import org.fossify.voicerecorder.helpers.AutoSendHelper
 import org.fossify.voicerecorder.helpers.CallFolderHelper
 import org.fossify.voicerecorder.helpers.EXTRA_QR_TEXT
 import org.fossify.voicerecorder.helpers.LeadsHelper
@@ -160,6 +161,7 @@ class MainActivity : SimpleActivity() {
         refreshMenuItems()
         setupTabColors()
         getPagerAdapter()?.onResume()
+        AutoSendHelper.onAppOpened(this)
     }
 
     override fun onPause() {
