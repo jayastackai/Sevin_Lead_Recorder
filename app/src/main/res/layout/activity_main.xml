@@ -31,14 +31,5 @@
             app:tabMinWidth="150dp"
             app:tabRippleColor="@null" />
 
-        <org.fossify.commons.views.MyFloatingActionButton
-            android:id="@+id/scan_card_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_above="@+id/main_tabs_holder"
-            android:layout_centerHorizontal="true"
-            android:contentDescription="@string/scan_business_card"
-            android:translationY="24dp" />
-
     </RelativeLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

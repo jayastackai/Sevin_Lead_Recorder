@@ -7,21 +7,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import android.provider.MediaStore
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.content.FileProvider
-import androidx.core.net.toUri
-import java.io.File
 import me.grantland.widget.AutofitHelper
 import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.checkAppSideloading
 import org.fossify.commons.extensions.getBottomNavigationBackgroundColor
-import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.launchMoreAppsFromUsIntent
 import org.fossify.commons.extensions.onPageChangeListener
@@ -42,7 +37,6 @@ import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.CRM_PAGE
-import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.LEADS_PAGE
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.FOLDER_PAGE
 import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
@@ -55,41 +49,14 @@ import org.fossify.voicerecorder.helpers.STOP_AMPLITUDE_UPDATE
 import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.services.RecorderService
 import org.greenrobot.eventbus.EventBus
-import org.greenrobot.eventbus.Subscribe
-import org.greenrobot.eventbus.ThreadMode
 
 class MainActivity : SimpleActivity() {
 
-    companion object {
-        private const val SPACER_TAB = 2
-        private const val STATE_CARD_URI = "state_card_uri"
-        private const val CARD_FRONT_FILE_NAME = "business_card.jpg"
-        private const val CARD_BACK_FILE_NAME = "business_card_back.jpg"
-    }
-
     private var bus: EventBus? = null
-    private var pendingFrontUri: Uri? = null
 
     override var isSearchBarEnabled = true
 
     private lateinit var binding: ActivityMainBinding
-
-    private val frontCardLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            pendingFrontUri = getCardUri(CARD_FRONT_FILE_NAME)
-            toast(R.string.scan_card_back)
-            launchBackCardCapture()
-        }
-    }
-
-    private val backCardLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        result ->
-        val frontUri = pendingFrontUri ?: return@registerForActivityResult
-        pendingFrontUri = null
-        val backUri = if (result.resultCode == Activity.RESULT_OK) getCardUri(CARD_BACK_FILE_NAME) else null
-        EventBus.getDefault().post(Events.CardImageCaptured(frontUri, backUri))
-    }
 
     private val crmScanLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         result ->
@@ -159,7 +126,6 @@ class MainActivity : SimpleActivity() {
         refreshMenuItems()
 
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.mainTabsHolder))
-        setupScanCardButton()
 
         if (checkAppSideloading()) {
             return
@@ -168,8 +134,6 @@ class MainActivity : SimpleActivity() {
         if (savedInstanceState == null) {
             LeadsHelper.failInterruptedSends(this, getString(R.string.send_interrupted))
             deleteExpiredTrashedRecordings()
-        } else {
-            pendingFrontUri = savedInstanceState.getString(STATE_CARD_URI)?.toUri()
         }
 
         handlePermission(PERMISSION_RECORD_AUDIO) {
@@ -206,11 +170,6 @@ class MainActivity : SimpleActivity() {
         config.lastUsedViewPagerPage = binding.viewPager.currentItem
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        pendingFrontUri?.let { outState.putString(STATE_CARD_URI, it.toString()) }
-    }
-
     override fun onDestroy() {
         super.onDestroy()
         bus?.unregister(this)
@@ -229,9 +188,6 @@ class MainActivity : SimpleActivity() {
         return if (binding.mainMenu.isSearchOpen) {
             binding.mainMenu.closeSearch()
             true
-        } else if (isThirdPartyIntent()) {
-            setResult(Activity.RESULT_CANCELED, null)
-            false
         } else {
             false
         }
@@ -274,10 +230,10 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun updateMainMenuVisibility(position: Int) {
-        // the Leads and CRM connect tabs have their own header
+        // the CRM connect tab has its own header
         // Collapse the bar instead of using GONE: a GONE view keeps its last bounds and the
         // scrolling-view behavior would keep offsetting the page below it.
-        val show = position != LEADS_PAGE && position != CRM_PAGE
+        val show = position != CRM_PAGE
         binding.mainMenu.layoutParams = binding.mainMenu.layoutParams.apply {
             height = if (show) ViewGroup.LayoutParams.WRAP_CONTENT else 0
         }
@@ -312,26 +268,12 @@ class MainActivity : SimpleActivity() {
 
     private fun setupViewPager() {
         binding.mainTabsHolder.removeAllTabs()
-        // slot 2 is an empty gap that sits under the scan button
-        val tabDrawables = arrayOf(
-            R.drawable.ic_home_vector,
-            org.fossify.commons.R.drawable.ic_people_vector,
-            0,
-            R.drawable.ic_folder_vector,
-            R.drawable.ic_crm_connect_vector
-        )
-        val tabLabels = arrayOf(R.string.home, R.string.leads, 0, R.string.folder, R.string.crm_connect)
+        val tabDrawables = arrayOf(R.drawable.ic_folder_vector, R.drawable.ic_crm_connect_vector)
+        val tabLabels = arrayOf(R.string.folder, R.string.crm_connect)
 
         tabDrawables.forEachIndexed { i, drawableId ->
             binding.mainTabsHolder.newTab()
                 .setCustomView(org.fossify.commons.R.layout.bottom_tablayout_item).apply {
-                    if (i == SPACER_TAB) {
-                        customView?.visibility = View.INVISIBLE
-                        view.isClickable = false
-                        binding.mainTabsHolder.addTab(this)
-                        return@apply
-                    }
-
                     customView
                         ?.findViewById<ImageView>(org.fossify.commons.R.id.tab_item_icon)
                         ?.setImageDrawable(
@@ -356,12 +298,12 @@ class MainActivity : SimpleActivity() {
         binding.mainTabsHolder.onTabSelectionChanged(
             tabUnselectedAction = {
                 updateBottomTabItemColors(it.customView, false)
-                if (pageForTab(it.position) > 0) {
+                if (it.position > 0) {
                     binding.mainMenu.closeSearch()
                 }
             },
             tabSelectedAction = {
-                val page = pageForTab(it.position)
+                val page = it.position
                 binding.viewPager.currentItem = page
                 updateMainMenuVisibility(page)
                 updateBottomTabItemColors(it.customView, true)
@@ -371,30 +313,20 @@ class MainActivity : SimpleActivity() {
         binding.viewPager.adapter = ViewPagerAdapter(this)
         binding.viewPager.offscreenPageLimit = 2
         binding.viewPager.onPageChangeListener {
-            binding.mainTabsHolder.getTabAt(tabForPage(it))?.select()
+            binding.mainTabsHolder.getTabAt(it)?.select()
             updateMainMenuVisibility(it)
         }
 
-        if (isThirdPartyIntent()) {
-            binding.viewPager.currentItem = 0
-        } else {
-            val lastUsedPage = config.lastUsedViewPagerPage.coerceIn(0, ViewPagerAdapter.PAGE_COUNT - 1)
-            binding.viewPager.currentItem = lastUsedPage
-            binding.mainTabsHolder.getTabAt(tabForPage(lastUsedPage))?.select()
-            updateMainMenuVisibility(lastUsedPage)
-        }
+        val lastUsedPage = config.lastUsedViewPagerPage.coerceIn(0, ViewPagerAdapter.PAGE_COUNT - 1)
+        binding.viewPager.currentItem = lastUsedPage
+        binding.mainTabsHolder.getTabAt(lastUsedPage)?.select()
+        updateMainMenuVisibility(lastUsedPage)
     }
 
-    private fun pageForTab(tab: Int) = if (tab > SPACER_TAB) tab - 1 else tab
-
-    private fun tabForPage(page: Int) = if (page >= SPACER_TAB) page + 1 else page
-
     private fun setupTabColors() {
-        val activeTab = tabForPage(binding.viewPager.currentItem)
+        val activeTab = binding.viewPager.currentItem
         for (i in 0 until binding.mainTabsHolder.tabCount) {
-            if (i != SPACER_TAB) {
-                updateBottomTabItemColors(binding.mainTabsHolder.getTabAt(i)?.customView, i == activeTab)
-            }
+            updateBottomTabItemColors(binding.mainTabsHolder.getTabAt(i)?.customView, i == activeTab)
         }
 
         binding.mainTabsHolder.getTabAt(activeTab)?.select()
@@ -412,53 +344,6 @@ class MainActivity : SimpleActivity() {
     private fun launchSettings() {
         hideKeyboard()
         startActivity(Intent(applicationContext, SettingsActivity::class.java))
-    }
-
-    private fun setupScanCardButton() {
-        binding.scanCardButton.apply {
-            val primaryColor = getProperPrimaryColor()
-            setImageDrawable(AppCompatResources.getDrawable(this@MainActivity, R.drawable.ic_scanner_vector))
-            setColors(primaryColor, primaryColor, primaryColor)
-            setOnClickListener { startCardScan() }
-        }
-    }
-
-    fun startCardScan() {
-        try {
-            toast(R.string.scan_card_front)
-            frontCardLauncher.launch(createCardCaptureIntent(getCardUri(CARD_FRONT_FILE_NAME)))
-        } catch (ignored: ActivityNotFoundException) {
-            pendingFrontUri = null
-            toast(org.fossify.commons.R.string.no_app_found)
-        } catch (ignored: IllegalArgumentException) {
-            pendingFrontUri = null
-            toast(R.string.card_scan_failed)
-        }
-    }
-
-    private fun launchBackCardCapture() {
-        try {
-            backCardLauncher.launch(createCardCaptureIntent(getCardUri(CARD_BACK_FILE_NAME)))
-        } catch (ignored: ActivityNotFoundException) {
-            postFrontCardOnly()
-            toast(org.fossify.commons.R.string.no_app_found)
-        } catch (ignored: IllegalArgumentException) {
-            postFrontCardOnly()
-            toast(R.string.card_scan_failed)
-        }
-    }
-
-    private fun postFrontCardOnly() {
-        pendingFrontUri?.let { EventBus.getDefault().post(Events.CardImageCaptured(it)) }
-        pendingFrontUri = null
-    }
-
-    private fun getCardUri(fileName: String): Uri =
-        FileProvider.getUriForFile(this, "${BuildConfig.APPLICATION_ID}.provider", File(cacheDir, fileName))
-
-    private fun createCardCaptureIntent(uri: Uri) = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
-        putExtra(MediaStore.EXTRA_OUTPUT, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
 
     private fun launchAbout() {
@@ -500,20 +385,5 @@ class MainActivity : SimpleActivity() {
             faqItems = faqItems,
             showFAQBeforeMail = true
         )
-    }
-
-    private fun isThirdPartyIntent() = intent?.action == MediaStore.Audio.Media.RECORD_SOUND_ACTION
-
-    @Suppress("unused")
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun recordingSaved(event: Events.RecordingSaved) {
-        if (isThirdPartyIntent()) {
-            Intent().apply {
-                data = event.uri!!
-                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-                setResult(Activity.RESULT_OK, this)
-            }
-            finish()
-        }
     }
 }
