@@ -111,19 +111,13 @@ class Config(context: Context) : BaseConfig(context) {
             putString(WEBHOOK_TOKEN_ENCRYPTED, if (webhookToken.isEmpty()) "" else SecureStore.encrypt(webhookToken))
         }
 
-    /** The agent Unique ID sent with every recording; the CRM matches the call to the agent by it. */
-    var webhookAgentId: String
-        get() = prefs.getString(WEBHOOK_AGENT_ID, "")!!
-        set(webhookAgentId) = prefs.edit { putString(WEBHOOK_AGENT_ID, webhookAgentId) }
-
     val isWebhookConfigured: Boolean
-        get() = webhookUrl.isNotEmpty() && webhookToken.isNotEmpty() && webhookAgentId.isNotEmpty()
+        get() = webhookUrl.isNotEmpty() && webhookToken.isNotEmpty()
 
     fun clearWebhook() {
         prefs.edit {
             remove(WEBHOOK_URL)
             remove(WEBHOOK_TOKEN_ENCRYPTED)
-            remove(WEBHOOK_AGENT_ID)
         }
     }
 

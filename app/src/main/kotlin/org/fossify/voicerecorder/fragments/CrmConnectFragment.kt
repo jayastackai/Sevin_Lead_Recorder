@@ -13,7 +13,7 @@ import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.WebhookUploader
 
 /**
- * CRM connect tab: the user pastes the CRM webhook URL and Integration Token and enters the agent's Unique ID.
+ * CRM connect tab: the user pastes the CRM webhook URL and Integration Token.
  * Recordings from the Folder tab are sent there.
  */
 class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
@@ -53,7 +53,6 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
     private fun showSaved() {
         val config = context.config
         binding.webhookUrl.setText(config.webhookUrl)
-        binding.webhookAgentId.setText(config.webhookAgentId)
         binding.webhookToken.setText("")
         val hasToken = config.webhookToken.isNotEmpty()
         binding.webhookTokenLayout.hint = context.getString(
@@ -68,18 +67,15 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         val config = context.config
         val url = WebhookUploader.normalizeUrl(binding.webhookUrl.value)
         val token = WebhookUploader.normalizeToken(binding.webhookToken.value).ifEmpty { config.webhookToken }
-        val agentId = binding.webhookAgentId.value.trim()
 
         binding.webhookUrlLayout.error = errorIf(url == null, R.string.webhook_url_invalid)
         binding.webhookTokenLayout.error = errorIf(token.isEmpty(), R.string.webhook_token_missing)
-        binding.webhookAgentLayout.error = errorIf(agentId.isEmpty(), R.string.webhook_agent_missing)
-        if (url == null || token.isEmpty() || agentId.isEmpty()) {
+        if (url == null || token.isEmpty()) {
             return
         }
 
         config.webhookUrl = url
         config.webhookToken = token
-        config.webhookAgentId = agentId
         showSaved()
         context.toast(R.string.webhook_saved)
     }
@@ -88,7 +84,7 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun clear() {
         context.config.clearWebhook()
-        listOf(binding.webhookUrlLayout, binding.webhookTokenLayout, binding.webhookAgentLayout)
+        listOf(binding.webhookUrlLayout, binding.webhookTokenLayout)
             .forEach { it.error = null }
         showSaved()
         context.toast(R.string.webhook_cleared)

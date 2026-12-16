@@ -123,7 +123,6 @@ const val PROFILE_PHONE = "profile_phone"
 const val PROFILE_EMAIL = "profile_email"
 const val WEBHOOK_URL = "webhook_url"
 const val WEBHOOK_TOKEN_ENCRYPTED = "webhook_token_encrypted"
-const val WEBHOOK_AGENT_ID = "webhook_agent_id"
 const val CALL_FOLDER_URI = "call_folder_uri"
 const val SENT_CALL_FILES = "sent_call_files"
 const val NO_LEAD_ID = -1L

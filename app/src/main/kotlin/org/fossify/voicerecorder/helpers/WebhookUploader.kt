@@ -20,7 +20,8 @@ data class WebhookOutcome(val callId: String, val queued: Boolean)
 
 /**
  * Sends a call recording to the Conversa IQ CRM webhook (POST /api/integration/crm/webhook/{orgId}) as a
- * multipart upload with the agent's Unique ID. The Integration Token is sent only in the Authorization header.
+ * multipart upload. The Unique ID comes from the file name. The Integration Token is sent only in the
+ * Authorization header.
  */
 @Suppress("TooManyFunctions")
 object WebhookUploader {
@@ -38,6 +39,7 @@ object WebhookUploader {
     private const val BOUNDARY = "FossifyVoiceRecorderWebhookBoundary"
     private const val FIELD_UNIQUE_ID = "uniqueId"
     private const val FIELD_FILE = "file"
+    private const val UNIQUE_ID_LENGTH = 5
     private const val WEBHOOK_PATH_PREFIX = "/api/integration/crm/webhook/"
     private val BEARER_PREFIX = Regex("^(authorization\\s*:\\s*)?bearer\\s+", RegexOption.IGNORE_CASE)
     private val MIME_TYPES = mapOf(
@@ -66,10 +68,17 @@ object WebhookUploader {
     /** Accepts the bare token or the whole "Authorization: Bearer <token>" line. */
     fun normalizeToken(input: String) = input.trim().replace(BEARER_PREFIX, "").trim()
 
+    /**
+     * The agent Unique ID is the first 5 characters of the recording's file name, which call recorders
+     * start with the contact's name or number.
+     */
+    fun uniqueIdFor(fileName: String) = fileName.substringBeforeLast('.').trim().take(UNIQUE_ID_LENGTH).trim()
+
     /** Returns a message for the user if the CRM would refuse this file, or null if it looks acceptable. */
     fun validateFile(context: Context, name: String, size: Long): String? {
         val extension = name.substringAfterLast('.', "").lowercase()
         return when {
+            uniqueIdFor(name).isEmpty() -> context.getString(R.string.webhook_file_name_empty, name)
             extension !in MIME_TYPES -> context.getString(R.string.webhook_file_type, name)
             size > MAX_FILE_BYTES -> context.getString(R.string.webhook_file_too_large, name)
             else -> null
@@ -107,18 +116,18 @@ object WebhookUploader {
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$BOUNDARY")
             connection.setRequestProperty("Authorization", "Bearer ${config.webhookToken}")
             connection.setRequestProperty("Accept", "application/json")
-            connection.outputStream.use { writeBody(context, it, uri, fileName, config.webhookAgentId) }
+            connection.outputStream.use { writeBody(context, it, uri, fileName, uniqueIdFor(fileName)) }
             return readResponse(context, connection)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun writeBody(context: Context, output: OutputStream, uri: Uri, fileName: String, agentId: String) {
+    private fun writeBody(context: Context, output: OutputStream, uri: Uri, fileName: String, uniqueId: String) {
         output.write("--$BOUNDARY\r\n".toByteArray())
         output.write("Content-Disposition: form-data; name=\"$FIELD_UNIQUE_ID\"\r\n".toByteArray())
         output.write("Content-Type: text/plain; charset=UTF-8\r\n\r\n".toByteArray())
-        output.write(agentId.toByteArray(Charsets.UTF_8))
+        output.write(uniqueId.toByteArray(Charsets.UTF_8))
         output.write("\r\n".toByteArray())
 
         val safeName = fileName.replace(Regex("[\"\\r\\n]"), "_")
