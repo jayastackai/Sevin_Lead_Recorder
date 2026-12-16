@@ -12,6 +12,20 @@
     <string name="paused">Paused</string>
     <string name="recorder">Recorder</string>
     <string name="player">Player</string>
+    <string name="folder">Folder</string>
+    <string name="call_folder_title">Call recordings folder</string>
+    <string name="call_folder_none">No folder selected</string>
+    <string name="call_folder_choose">Choose folder</string>
+    <string name="call_folder_auto_detect">Auto-detect</string>
+    <string name="call_folder_detected">Found your call recordings folder. Tap \"Use this folder\" to confirm.</string>
+    <string name="call_folder_not_detected">No call recordings folder found. Choose it manually.</string>
+    <string name="call_folder_no_audio">No audio files in this folder</string>
+    <string name="call_folder_unreadable">Cannot read this folder. Choose it again.</string>
+    <string name="call_folder_pick_hint">Choose the folder where your phone saves call recordings</string>
+    <string name="send_to_crm_count">Send to CRM (%1$d)</string>
+    <string name="call_file_sending">Sending…</string>
+    <string name="call_file_sent">Sent</string>
+    <string name="call_file_failed">Failed</string>
     <!-- Confirmation dialog -->
     <string name="discard_recording">Discard recording</string>
     <string name="discard_recording_confirmation">Are you sure you want to discard the current recording? This cannot be undone.</string>

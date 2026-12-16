@@ -154,6 +154,16 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getString(UPLOAD_API_URL, "")!!
         set(uploadApiUrl) = prefs.edit { putString(UPLOAD_API_URL, uploadApiUrl) }
 
+    /** The tree URI of the folder that holds the phone's call recordings, or empty if none is chosen. */
+    var callFolderUri: String
+        get() = prefs.getString(CALL_FOLDER_URI, "")!!
+        set(callFolderUri) = prefs.edit { putString(CALL_FOLDER_URI, callFolderUri) }
+
+    /** Document URIs of call recordings that were already sent to the CRM. */
+    var sentCallFiles: Set<String>
+        get() = prefs.getStringSet(SENT_CALL_FILES, emptySet())!!.toSet()
+        set(sentCallFiles) = prefs.edit { putStringSet(SENT_CALL_FILES, sentCallFiles) }
+
     var leadsJson: String
         get() = prefs.getString(LEADS, "[]")!!
         set(leadsJson) = prefs.edit { putString(LEADS, leadsJson) }

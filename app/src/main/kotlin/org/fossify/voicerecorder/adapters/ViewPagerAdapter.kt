@@ -7,14 +7,14 @@ import androidx.viewpager.widget.PagerAdapter
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.SimpleActivity
 import org.fossify.voicerecorder.fragments.MyViewPagerFragment
-import org.fossify.voicerecorder.fragments.PlayerFragment
+import org.fossify.voicerecorder.fragments.FolderFragment
 
 class ViewPagerAdapter(
     private val activity: SimpleActivity
 ) : PagerAdapter() {
     companion object {
         const val LEADS_PAGE = 1
-        const val PLAYER_PAGE = 2
+        const val FOLDER_PAGE = 2
         const val CRM_PAGE = 3
         const val PAGE_COUNT = 4
     }
@@ -25,7 +25,7 @@ class ViewPagerAdapter(
         val layout = when (position) {
             0 -> R.layout.fragment_recorder
             1 -> R.layout.fragment_leads
-            2 -> R.layout.fragment_player
+            2 -> R.layout.fragment_folder
             3 -> R.layout.fragment_crm_connect
             else -> throw IllegalArgumentException("Invalid position. Count = $count, requested position = $position")
         }
@@ -57,11 +57,7 @@ class ViewPagerAdapter(
         }
     }
 
-    fun finishActMode() {
-        (fragments[PLAYER_PAGE] as? PlayerFragment)?.finishActMode()
-    }
-
     fun searchTextChanged(text: String) {
-        (fragments[PLAYER_PAGE] as? PlayerFragment)?.onSearchTextChanged(text)
+        (fragments[FOLDER_PAGE] as? FolderFragment)?.onSearchTextChanged(text)
     }
 }

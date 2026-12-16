@@ -1,8 +1,10 @@
 package org.fossify.voicerecorder.activities
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
@@ -32,18 +34,21 @@ import org.fossify.commons.helpers.LICENSE_AUTOFITTEXTVIEW
 import org.fossify.commons.helpers.LICENSE_EVENT_BUS
 import org.fossify.commons.helpers.PERMISSION_RECORD_AUDIO
 import org.fossify.commons.helpers.PERMISSION_WRITE_STORAGE
+import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.isRPlus
+import org.fossify.commons.helpers.isTiramisuPlus
 import org.fossify.commons.models.FAQItem
 import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.CRM_PAGE
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.LEADS_PAGE
-import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.PLAYER_PAGE
+import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.FOLDER_PAGE
 import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.deleteExpiredTrashedRecordings
 import org.fossify.voicerecorder.extensions.ensureStoragePermission
+import org.fossify.voicerecorder.helpers.CallFolderHelper
 import org.fossify.voicerecorder.helpers.EXTRA_QR_TEXT
 import org.fossify.voicerecorder.helpers.LeadsHelper
 import org.fossify.voicerecorder.helpers.STOP_AMPLITUDE_UPDATE
@@ -91,6 +96,53 @@ class MainActivity : SimpleActivity() {
         val text = result.data?.getStringExtra(EXTRA_QR_TEXT)
         if (result.resultCode == Activity.RESULT_OK && !text.isNullOrEmpty()) {
             EventBus.getDefault().post(Events.CrmQrScanned(text))
+        }
+    }
+
+    private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted ->
+        if (granted) detectAndPickFolder() else launchFolderPicker()
+    }
+
+    private val folderPickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            config.callFolderUri = uri.toString()
+            EventBus.getDefault().post(Events.CallFolderSelected())
+        }
+    }
+
+    /** Opens the folder picker, at [initialFolder] when given, so the user only has to confirm it. */
+    fun launchFolderPicker(initialFolder: Uri? = null) {
+        try {
+            folderPickerLauncher.launch(initialFolder)
+        } catch (ignored: ActivityNotFoundException) {
+            toast(org.fossify.commons.R.string.no_app_found)
+        }
+    }
+
+    /** Finds the folder the phone's call recorder uses and opens the picker there. */
+    fun launchAutoDetect() {
+        val permission = if (isTiramisuPlus()) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            detectAndPickFolder()
+        } else {
+            audioPermissionLauncher.launch(permission)
+        }
+    }
+
+    private fun detectAndPickFolder() {
+        ensureBackgroundThread {
+            val hint = CallFolderHelper.detectFolderHint(this)
+            runOnUiThread {
+                toast(if (hint != null) R.string.call_folder_detected else R.string.call_folder_not_detected)
+                launchFolderPicker(hint)
+            }
         }
     }
 
@@ -200,8 +252,8 @@ class MainActivity : SimpleActivity() {
         binding.mainMenu.setupMenu()
 
         binding.mainMenu.onSearchOpenListener = {
-            if (binding.viewPager.currentItem != PLAYER_PAGE) {
-                binding.viewPager.currentItem = PLAYER_PAGE
+            if (binding.viewPager.currentItem != FOLDER_PAGE) {
+                binding.viewPager.currentItem = FOLDER_PAGE
             }
         }
 
@@ -265,10 +317,10 @@ class MainActivity : SimpleActivity() {
             R.drawable.ic_home_vector,
             org.fossify.commons.R.drawable.ic_people_vector,
             0,
-            R.drawable.ic_playlist_play_vector,
+            R.drawable.ic_folder_vector,
             R.drawable.ic_crm_connect_vector
         )
-        val tabLabels = arrayOf(R.string.home, R.string.leads, 0, R.string.player, R.string.crm_connect)
+        val tabLabels = arrayOf(R.string.home, R.string.leads, 0, R.string.folder, R.string.crm_connect)
 
         tabDrawables.forEachIndexed { i, drawableId ->
             binding.mainTabsHolder.newTab()
@@ -321,7 +373,6 @@ class MainActivity : SimpleActivity() {
         binding.viewPager.onPageChangeListener {
             binding.mainTabsHolder.getTabAt(tabForPage(it))?.select()
             updateMainMenuVisibility(it)
-            (binding.viewPager.adapter as ViewPagerAdapter).finishActMode()
         }
 
         if (isThirdPartyIntent()) {
