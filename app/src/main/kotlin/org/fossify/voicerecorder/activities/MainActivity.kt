@@ -52,7 +52,6 @@ import org.greenrobot.eventbus.EventBus
 
 class MainActivity : SimpleActivity() {
 
-    private var bus: EventBus? = null
 
     override var isSearchBarEnabled = true
 
@@ -145,8 +144,6 @@ class MainActivity : SimpleActivity() {
             }
         }
 
-        bus = EventBus.getDefault()
-        bus!!.register(this)
         if (config.recordAfterLaunch && !RecorderService.isRunning) {
             Intent(this@MainActivity, RecorderService::class.java).apply {
                 try {
@@ -172,7 +169,6 @@ class MainActivity : SimpleActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        bus?.unregister(this)
         getPagerAdapter()?.onDestroy()
 
         Intent(this@MainActivity, RecorderService::class.java).apply {
