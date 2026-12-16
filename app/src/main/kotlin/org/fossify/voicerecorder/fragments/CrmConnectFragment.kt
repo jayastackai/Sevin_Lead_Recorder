@@ -2,36 +2,24 @@ package org.fossify.voicerecorder.fragments
 
 import android.content.Context
 import android.util.AttributeSet
-import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.setDebouncedClickListener
 import org.fossify.commons.extensions.toast
+import org.fossify.commons.extensions.value
 import org.fossify.voicerecorder.R
-import org.fossify.voicerecorder.activities.MainActivity
 import org.fossify.voicerecorder.databinding.FragmentCrmConnectBinding
 import org.fossify.voicerecorder.extensions.config
-import org.fossify.voicerecorder.helpers.CrmApi
-import org.fossify.voicerecorder.helpers.CrmException
-import org.fossify.voicerecorder.helpers.CrmQr
-import org.fossify.voicerecorder.helpers.CrmQrResult
-import org.fossify.voicerecorder.models.Events
-import org.greenrobot.eventbus.EventBus
-import org.greenrobot.eventbus.Subscribe
-import org.greenrobot.eventbus.ThreadMode
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.time.format.DateTimeParseException
+import org.fossify.voicerecorder.helpers.WebhookUploader
 
-@Suppress("TooManyFunctions")
-/** CRM connect tab: pair this phone with a CRM workspace by scanning the QR code from the website. */
+/**
+ * CRM connect tab: the user pastes the CRM webhook URL and Integration Token and enters the agent's Unique ID.
+ * Recordings from the Folder tab are sent there.
+ */
 class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
     MyViewPagerFragment(context, attributeSet) {
 
     private lateinit var binding: FragmentCrmConnectBinding
-    private var bus: EventBus? = null
-    private var isConnecting = false
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -40,116 +28,69 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        bus = EventBus.getDefault().also {
-            if (!it.isRegistered(this)) {
-                it.register(this)
-            }
-        }
-        binding.crmScanButton.setDebouncedClickListener {
-            (context as? MainActivity)?.launchCrmScan()
-        }
-        binding.crmDisconnectButton.setDebouncedClickListener { disconnect() }
+        binding.webhookSave.setDebouncedClickListener { save() }
+        binding.webhookClear.setDebouncedClickListener { clear() }
         setupColors()
-        updateState()
+        showSaved()
     }
 
     override fun onResume() {
         setupColors()
-        updateState()
     }
 
-    override fun onDetachedFromWindow() {
-        // the pager rebuilds this page when it is scrolled back to, so a leftover subscriber would
-        // handle every scanned QR code once more and connect repeatedly
-        unregisterFromBus()
-        super.onDetachedFromWindow()
-    }
-
-    override fun onDestroy() {
-        unregisterFromBus()
-    }
-
-    private fun unregisterFromBus() {
-        bus?.takeIf { it.isRegistered(this) }?.unregister(this)
-        bus = null
-    }
+    override fun onDestroy() = Unit
 
     private fun setupColors() {
         val textColor = context.getProperTextColor()
         binding.crmTitle.setTextColor(textColor)
         binding.crmDescription.setTextColor(textColor)
-        binding.crmStatusLabel.setTextColor(textColor)
-        binding.crmWorkspace.setTextColor(textColor)
-        binding.crmUser.setTextColor(textColor)
-        binding.crmExpiry.setTextColor(textColor)
-        binding.crmScanButton.setBackgroundColor(context.getProperPrimaryColor())
-        binding.crmDisconnectButton.setTextColor(textColor)
+        binding.webhookStatus.setTextColor(textColor)
+        binding.webhookSave.setBackgroundColor(context.getProperPrimaryColor())
+        binding.webhookClear.setTextColor(textColor)
     }
 
-    private fun updateState() {
+    /** Fills the fields from the saved values. The token is never shown again, only its saved state. */
+    private fun showSaved() {
         val config = context.config
-        val connected = config.isCrmConnected
-        binding.crmDisconnectedGroup.beVisibleIf(!connected)
-        binding.crmConnectedGroup.beVisibleIf(connected)
-        binding.crmScanButton.isEnabled = !isConnecting
-        binding.crmScanButton.setText(if (isConnecting) R.string.crm_connecting_short else R.string.crm_scan_qr)
-        if (!connected) {
+        binding.webhookUrl.setText(config.webhookUrl)
+        binding.webhookAgentId.setText(config.webhookAgentId)
+        binding.webhookToken.setText("")
+        val hasToken = config.webhookToken.isNotEmpty()
+        binding.webhookTokenLayout.hint = context.getString(
+            if (hasToken) R.string.webhook_token_saved else R.string.webhook_token
+        )
+        binding.webhookStatus.setText(
+            if (config.isWebhookConfigured) R.string.webhook_ready else R.string.webhook_not_set
+        )
+    }
+
+    private fun save() {
+        val config = context.config
+        val url = WebhookUploader.normalizeUrl(binding.webhookUrl.value)
+        val token = WebhookUploader.normalizeToken(binding.webhookToken.value).ifEmpty { config.webhookToken }
+        val agentId = binding.webhookAgentId.value.trim()
+
+        binding.webhookUrlLayout.error = errorIf(url == null, R.string.webhook_url_invalid)
+        binding.webhookTokenLayout.error = errorIf(token.isEmpty(), R.string.webhook_token_missing)
+        binding.webhookAgentLayout.error = errorIf(agentId.isEmpty(), R.string.webhook_agent_missing)
+        if (url == null || token.isEmpty() || agentId.isEmpty()) {
             return
         }
 
-        binding.crmWorkspace.text = config.crmWorkspace.ifEmpty { config.crmApiUrl }
-        binding.crmUser.text = listOf(config.crmUserName, config.crmUserEmail.takeIf { it.isNotEmpty() }
-            ?.let { "($it)" }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
-        binding.crmUser.beVisibleIf(binding.crmUser.text.isNotEmpty())
-        val expiry = formatExpiry(config.crmExpiresAt)
-        binding.crmExpiry.text = expiry?.let { context.getString(R.string.crm_token_expires, it) }
-        binding.crmExpiry.beVisibleIf(expiry != null)
+        config.webhookUrl = url
+        config.webhookToken = token
+        config.webhookAgentId = agentId
+        showSaved()
+        context.toast(R.string.webhook_saved)
     }
 
-    @Suppress("SwallowedException")
-    private fun formatExpiry(value: String): String? = try {
-        OffsetDateTime.parse(value).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-    } catch (e: DateTimeParseException) {
-        null
-    }
+    private fun errorIf(failed: Boolean, messageRes: Int) = if (failed) context.getString(messageRes) else null
 
-    private fun connect(qr: CrmQr) {
-        isConnecting = true
-        updateState()
-        CrmApi.pair(context, qr) { result ->
-            isConnecting = false
-            updateState()
-            result.onSuccess {
-                context.toast(context.getString(R.string.crm_connected, context.config.crmWorkspace))
-            }.onFailure {
-                context.toast(if (it is CrmException) it.message else context.getString(R.string.crm_connect_failed))
-            }
-        }
-    }
-
-    private fun disconnect() {
-        CrmApi.disconnect(context) {
-            updateState()
-            context.toast(R.string.crm_disconnected)
-        }
-    }
-
-    @Suppress("unused")
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun gotCrmQrScanned(event: Events.CrmQrScanned) {
-        if (isConnecting) {
-            return
-        }
-
-        when (val result = CrmApi.parseQr(event.text)) {
-            is CrmQrResult.Valid -> connect(result.qr)
-            is CrmQrResult.Invalid -> context.toast(result.messageRes)
-        }
-    }
-
-    @Suppress("unused")
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun gotCrmConnectionChanged(event: Events.CrmConnectionChanged) {
-        updateState()
+    private fun clear() {
+        context.config.clearWebhook()
+        listOf(binding.webhookUrlLayout, binding.webhookTokenLayout, binding.webhookAgentLayout)
+            .forEach { it.error = null }
+        showSaved()
+        context.toast(R.string.webhook_cleared)
     }
 }

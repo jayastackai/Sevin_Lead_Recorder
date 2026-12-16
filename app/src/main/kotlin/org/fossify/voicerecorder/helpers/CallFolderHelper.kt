@@ -9,7 +9,6 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.net.toUri
 import org.fossify.voicerecorder.models.FolderAudio
-import org.fossify.voicerecorder.models.Lead
 import java.io.File
 
 /** Finds, reads and describes the folder where the phone's own call recorder saves its files. */
@@ -23,13 +22,9 @@ object CallFolderHelper {
     private const val COLUMN_MODIFIED = 3
     private const val COLUMN_SIZE = 4
     private const val CALL_KEYWORD = "%call%"
-    private const val PHONE_MIN_DIGITS = 10
-    private const val PHONE_MAX_DIGITS = 13
     private val AUDIO_EXTENSIONS = setOf(
         "m4a", "mp3", "amr", "aac", "ogg", "opus", "wav", "3gp", "3ga", "awb", "flac", "mp4a"
     )
-    private val SEPARATORS = Regex("[_\\-]+")
-    private val PHONE_REGEX = Regex("(?<!\\d)\\+?\\d{$PHONE_MIN_DIGITS,$PHONE_MAX_DIGITS}(?!\\d)")
 
     /** True if the app still holds a read grant for [treeUri]. */
     fun hasAccess(context: Context, treeUri: Uri) =
@@ -121,18 +116,6 @@ object CallFolderHelper {
     /** The folder picker can open at this location, so the user only has to confirm it. */
     fun folderHint(relativePath: String): Uri =
         DocumentsContract.buildTreeDocumentUri(EXTERNAL_STORAGE_AUTHORITY, "$PRIMARY_VOLUME:$relativePath")
-
-    /**
-     * The CRM needs a name and number with an audio upload. Call recorders usually put the contact
-     * and the phone number in the file name, so both are read from there.
-     */
-    fun leadFor(file: FolderAudio): Lead {
-        val baseName = file.name.substringBeforeLast('.')
-        val number = PHONE_REGEX.find(baseName)?.value.orEmpty()
-        val name = baseName.replace(number, "").replace(SEPARATORS, " ").trim()
-            .ifEmpty { number.ifEmpty { baseName } }
-        return Lead(id = NO_LEAD_ID, name = name, number = number)
-    }
 
     fun fromConfig(context: Context, value: String): Uri? =
         value.takeIf { it.isNotEmpty() }?.toUri()?.takeIf { hasAccess(context, it) }

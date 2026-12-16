@@ -15,8 +15,8 @@ import org.fossify.voicerecorder.activities.MainActivity
 import org.fossify.voicerecorder.adapters.FolderAudioAdapter
 import org.fossify.voicerecorder.databinding.FragmentFolderBinding
 import org.fossify.voicerecorder.extensions.config
-import org.fossify.voicerecorder.helpers.ApiUploader
 import org.fossify.voicerecorder.helpers.CallFolderHelper
+import org.fossify.voicerecorder.helpers.WebhookUploader
 import org.fossify.voicerecorder.helpers.SEND_FAILED
 import org.fossify.voicerecorder.helpers.SEND_SENDING
 import org.fossify.voicerecorder.helpers.SEND_SENT
@@ -155,7 +155,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
             return
         }
 
-        if (!context.config.isCrmConnected) {
+        if (!context.config.isWebhookConfigured) {
             context.toast(R.string.crm_not_connected)
             return
         }
@@ -175,14 +175,27 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
             return
         }
 
+        val problem = WebhookUploader.validateFile(context, file.name, file.size)
+        if (problem != null) {
+            context.toast(problem)
+            adapter.setStatus(file.uri, SEND_FAILED)
+            sendNext()
+            return
+        }
+
         adapter.setStatus(file.uri, SEND_SENDING)
-        ApiUploader.uploadRecording(context, file.uri.toUri(), null, CallFolderHelper.leadFor(file)) { success ->
-            if (success) {
+        WebhookUploader.send(context, file.uri.toUri(), file.name) { result ->
+            result.onSuccess {
                 context.config.sentCallFiles = context.config.sentCallFiles + file.uri
                 adapter.deselect(file.uri)
+                if (!it.queued) {
+                    context.toast(R.string.webhook_not_queued)
+                }
+            }.onFailure {
+                context.toast(it.message ?: context.getString(R.string.webhook_error_other, 0))
             }
 
-            adapter.setStatus(file.uri, if (success) SEND_SENT else SEND_FAILED)
+            adapter.setStatus(file.uri, if (result.isSuccess) SEND_SENT else SEND_FAILED)
             sendNext()
         }
     }

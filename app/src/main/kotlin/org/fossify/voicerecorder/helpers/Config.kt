@@ -99,6 +99,34 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(AUTO_SEND_LEAD_AUDIO, false)
         set(autoSendLeadAudio) = prefs.edit { putBoolean(AUTO_SEND_LEAD_AUDIO, autoSendLeadAudio) }
 
+    /** The CRM webhook address: POST /api/integration/crm/webhook/{orgId}. */
+    var webhookUrl: String
+        get() = prefs.getString(WEBHOOK_URL, "")!!
+        set(webhookUrl) = prefs.edit { putString(WEBHOOK_URL, webhookUrl) }
+
+    /** The webhook Integration Token. It is stored encrypted and never written to plain preferences. */
+    var webhookToken: String
+        get() = SecureStore.decrypt(prefs.getString(WEBHOOK_TOKEN_ENCRYPTED, "")!!).orEmpty()
+        set(webhookToken) = prefs.edit {
+            putString(WEBHOOK_TOKEN_ENCRYPTED, if (webhookToken.isEmpty()) "" else SecureStore.encrypt(webhookToken))
+        }
+
+    /** The agent Unique ID sent with every recording; the CRM matches the call to the agent by it. */
+    var webhookAgentId: String
+        get() = prefs.getString(WEBHOOK_AGENT_ID, "")!!
+        set(webhookAgentId) = prefs.edit { putString(WEBHOOK_AGENT_ID, webhookAgentId) }
+
+    val isWebhookConfigured: Boolean
+        get() = webhookUrl.isNotEmpty() && webhookToken.isNotEmpty() && webhookAgentId.isNotEmpty()
+
+    fun clearWebhook() {
+        prefs.edit {
+            remove(WEBHOOK_URL)
+            remove(WEBHOOK_TOKEN_ENCRYPTED)
+            remove(WEBHOOK_AGENT_ID)
+        }
+    }
+
     var crmApiUrl: String
         get() = prefs.getString(CRM_API_URL, "")!!
         set(crmApiUrl) = prefs.edit { putString(CRM_API_URL, crmApiUrl) }
