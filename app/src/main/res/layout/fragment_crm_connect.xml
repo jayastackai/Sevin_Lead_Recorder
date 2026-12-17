@@ -29,72 +29,153 @@
                 android:textSize="@dimen/extra_big_text_size"
                 android:textStyle="bold" />
 
-            <org.fossify.commons.views.MyTextView
-                android:id="@+id/crm_description"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/small_margin"
-                android:alpha="0.7"
-                android:text="@string/webhook_description"
-                android:textSize="@dimen/normal_text_size" />
-
-            <org.fossify.commons.views.MyTextInputLayout
-                android:id="@+id/webhook_url_layout"
+            <LinearLayout
+                android:id="@+id/crm_connected_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/big_margin"
-                android:hint="@string/webhook_url"
-                app:errorEnabled="true">
+                android:orientation="vertical"
+                android:visibility="gone">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/webhook_url"
+                <TextView
+                    android:id="@+id/crm_connected_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_status_badge"
+                    android:backgroundTint="@color/badge_sent"
+                    android:paddingStart="@dimen/medium_margin"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="@dimen/medium_margin"
+                    android:paddingBottom="2dp"
+                    android:text="@string/webhook_connected_badge"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/smaller_text_size" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/crm_connected_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textUri"
-                    android:textCursorDrawable="@null"
+                    android:layout_marginTop="@dimen/normal_margin"
+                    android:text="@string/webhook_connected_to_audit_ai"
+                    android:textSize="@dimen/big_text_size"
+                    android:textStyle="bold" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/crm_connected_info"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/small_margin"
+                    android:alpha="0.7"
                     android:textSize="@dimen/normal_text_size"
-                    tools:text="https://conversa-iq.thevertical.ai/api/integration/crm/webhook/org" />
-            </org.fossify.commons.views.MyTextInputLayout>
+                    tools:text="Recordings from the Folder tab are sent to conversa-iq.thevertical.ai." />
 
-            <org.fossify.commons.views.MyTextInputLayout
-                android:id="@+id/webhook_token_layout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/webhook_token"
-                app:errorEnabled="true">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/webhook_token"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/crm_edit"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textPassword"
-                    android:textCursorDrawable="@null"
+                    android:layout_marginTop="@dimen/big_margin"
+                    android:text="@string/webhook_edit" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/crm_disconnect"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/normal_margin"
+                    android:text="@string/crm_disconnect" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/crm_form"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/crm_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/small_margin"
+                    android:alpha="0.7"
+                    android:text="@string/webhook_description"
                     android:textSize="@dimen/normal_text_size" />
-            </org.fossify.commons.views.MyTextInputLayout>
 
-            <org.fossify.commons.views.MyTextView
-                android:id="@+id/webhook_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/small_margin"
-                android:alpha="0.7"
-                android:textSize="@dimen/smaller_text_size"
-                tools:text="Saved. The token is stored encrypted." />
+                <org.fossify.commons.views.MyTextInputLayout
+                    android:id="@+id/webhook_url_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/big_margin"
+                    android:hint="@string/webhook_url"
+                    app:errorEnabled="true">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/webhook_save"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/big_margin"
-                android:text="@string/webhook_save" />
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/webhook_url"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textUri"
+                        android:textCursorDrawable="@null"
+                        android:textSize="@dimen/normal_text_size"
+                        tools:text="https://conversa-iq.thevertical.ai/api/integration/crm/webhook/org" />
+                </org.fossify.commons.views.MyTextInputLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/webhook_clear"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/normal_margin"
-                android:text="@string/webhook_clear" />
+                <org.fossify.commons.views.MyTextInputLayout
+                    android:id="@+id/webhook_token_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/webhook_token"
+                    app:errorEnabled="true">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/webhook_token"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textPassword"
+                        android:textCursorDrawable="@null"
+                        android:textSize="@dimen/normal_text_size" />
+                </org.fossify.commons.views.MyTextInputLayout>
+
+                <org.fossify.commons.views.MyTextInputLayout
+                    android:id="@+id/webhook_unique_id_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/webhook_unique_id"
+                    app:errorEnabled="true">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/webhook_unique_id"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text"
+                        android:singleLine="true"
+                        android:textCursorDrawable="@null"
+                        android:textSize="@dimen/normal_text_size" />
+                </org.fossify.commons.views.MyTextInputLayout>
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/webhook_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/small_margin"
+                    android:alpha="0.7"
+                    android:textSize="@dimen/smaller_text_size"
+                    tools:text="Saved. The token is stored encrypted." />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/webhook_save"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/big_margin"
+                    android:text="@string/webhook_save" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/webhook_clear"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/normal_margin"
+                    android:text="@string/webhook_clear" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </org.fossify.voicerecorder.fragments.CrmConnectFragment>

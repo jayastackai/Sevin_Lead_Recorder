@@ -1,11 +1,12 @@
 package org.fossify.voicerecorder.fragments
 
 import android.content.Context
+import android.net.Uri
 import android.util.AttributeSet
 import org.fossify.commons.extensions.getProperPrimaryColor
+import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.setDebouncedClickListener
-import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.value
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.FragmentCrmConnectBinding
@@ -30,6 +31,8 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         super.onAttachedToWindow()
         binding.webhookSave.setDebouncedClickListener { save() }
         binding.webhookClear.setDebouncedClickListener { clear() }
+        binding.crmDisconnect.setDebouncedClickListener { clear() }
+        binding.crmEdit.setDebouncedClickListener { showForm(true) }
         setupColors()
         showSaved()
     }
@@ -47,6 +50,10 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         binding.webhookStatus.setTextColor(textColor)
         binding.webhookSave.setBackgroundColor(context.getProperPrimaryColor())
         binding.webhookClear.setTextColor(textColor)
+        binding.crmConnectedTitle.setTextColor(textColor)
+        binding.crmConnectedInfo.setTextColor(textColor)
+        binding.crmEdit.setTextColor(textColor)
+        binding.crmDisconnect.setTextColor(textColor)
     }
 
     /** Fills the fields from the saved values. The token is never shown again, only its saved state. */
@@ -54,6 +61,7 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         val config = context.config
         binding.webhookUrl.setText(config.webhookUrl)
         binding.webhookToken.setText("")
+        binding.webhookUniqueId.setText(config.webhookUniqueId)
         val hasToken = config.webhookToken.isNotEmpty()
         binding.webhookTokenLayout.hint = context.getString(
             if (hasToken) R.string.webhook_token_saved else R.string.webhook_token
@@ -61,32 +69,45 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         binding.webhookStatus.setText(
             if (config.isWebhookConfigured) R.string.webhook_ready else R.string.webhook_not_set
         )
+        binding.crmConnectedInfo.text = context.getString(
+            R.string.webhook_connected_info,
+            Uri.parse(config.webhookUrl).host.orEmpty(),
+            config.webhookUniqueId
+        )
+        showForm(!config.isWebhookConfigured)
+    }
+
+    /** The form is for connecting or editing. Once connected, a card says so instead. */
+    private fun showForm(show: Boolean) {
+        binding.crmForm.beVisibleIf(show)
+        binding.crmConnectedCard.beVisibleIf(!show)
     }
 
     private fun save() {
         val config = context.config
         val url = WebhookUploader.normalizeUrl(binding.webhookUrl.value)
         val token = WebhookUploader.normalizeToken(binding.webhookToken.value).ifEmpty { config.webhookToken }
+        val uniqueId = binding.webhookUniqueId.value.trim()
 
         binding.webhookUrlLayout.error = errorIf(url == null, R.string.webhook_url_invalid)
         binding.webhookTokenLayout.error = errorIf(token.isEmpty(), R.string.webhook_token_missing)
-        if (url == null || token.isEmpty()) {
+        binding.webhookUniqueIdLayout.error = errorIf(uniqueId.isEmpty(), R.string.webhook_unique_id_missing)
+        if (url == null || token.isEmpty() || uniqueId.isEmpty()) {
             return
         }
 
         config.webhookUrl = url
         config.webhookToken = token
+        config.webhookUniqueId = uniqueId
         showSaved()
-        context.toast(R.string.webhook_saved)
     }
 
     private fun errorIf(failed: Boolean, messageRes: Int) = if (failed) context.getString(messageRes) else null
 
     private fun clear() {
         context.config.clearWebhook()
-        listOf(binding.webhookUrlLayout, binding.webhookTokenLayout)
+        listOf(binding.webhookUrlLayout, binding.webhookTokenLayout, binding.webhookUniqueIdLayout)
             .forEach { it.error = null }
         showSaved()
-        context.toast(R.string.webhook_cleared)
     }
 }

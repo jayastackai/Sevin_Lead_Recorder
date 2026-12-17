@@ -312,11 +312,11 @@ class SettingsActivity : SimpleActivity() {
             binding.settingsAutoSend.isChecked = turnOn
             config.autoSendRecordings = turnOn
             if (turnOn) {
-                // recordings that already exist are not sent, only the ones that arrive from now on
-                config.autoSendSince = System.currentTimeMillis()
+                AutoSendHelper.onTurnedOn(this)
+            } else {
+                AutoSendHelper.schedule(this)
+                AutoSendHelper.stopWatching()
             }
-
-            AutoSendHelper.schedule(this)
         }
     }
 
