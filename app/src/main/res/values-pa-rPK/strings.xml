@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">ریکارڈ</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="recording_saved_successfully">ریکارڈ سامبھیا گیا</string>
     <string name="recording">ریکارڈ</string>
     <string name="no_recordings_found">کوئی ریکارڈ نہیں لبھیا</string>

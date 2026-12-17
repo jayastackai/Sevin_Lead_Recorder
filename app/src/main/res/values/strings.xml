@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Sevin</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="confirm_recording_folder">You must confirm the folder where you want to save your recordings. Please press "OK" to continue.</string>
     <string name="move_recordings">Move recordings</string>
     <string name="move_recordings_to_new_folder_desc">You have existing recordings. Do you want to move them to your new folder?</string>
@@ -12,6 +12,20 @@
     <string name="paused">Paused</string>
     <string name="recorder">Recorder</string>
     <string name="player">Player</string>
+    <string name="folder">Folder</string>
+    <string name="call_folder_title">Call recordings folder</string>
+    <string name="call_folder_none">No folder selected</string>
+    <string name="call_folder_choose">Choose folder</string>
+    <string name="call_folder_auto_detect">Auto-detect</string>
+    <string name="call_folder_detected">Found your call recordings folder. Tap \"Use this folder\" to confirm.</string>
+    <string name="call_folder_not_detected">No call recordings folder found. Choose it manually.</string>
+    <string name="call_folder_no_audio">No audio files in this folder</string>
+    <string name="call_folder_unreadable">Cannot read this folder. Choose it again.</string>
+    <string name="call_folder_pick_hint">Choose the folder where your phone saves call recordings</string>
+    <string name="send_to_crm_count">Send to CRM (%1$d)</string>
+    <string name="call_file_sending">Sending…</string>
+    <string name="call_file_sent">Sent</string>
+    <string name="call_file_failed">Failed</string>
     <!-- Confirmation dialog -->
     <string name="discard_recording">Discard recording</string>
     <string name="discard_recording_confirmation">Are you sure you want to discard the current recording? This cannot be undone.</string>
@@ -104,6 +118,27 @@
     <string name="audio_send_failed">Failed to send lead details and audio</string>
     <string name="api_endpoint">API endpoint</string>
     <string name="crm_connect">CRM connect</string>
+    <string name="webhook_description">Paste the webhook URL and the Integration Token from your Conversa IQ workspace (Integration, CRM Integration · POST). Each recording from the Folder tab is sent with a Unique ID made from the first 5 characters of its file name.</string>
+    <string name="webhook_url">Webhook URL (POST /api/integration/crm/webhook/{orgId})</string>
+    <string name="webhook_token">Integration Token (Bearer)</string>
+    <string name="webhook_token_saved">Integration Token saved. Paste a new one to replace it</string>
+    <string name="webhook_save">Save</string>
+    <string name="webhook_clear">Clear</string>
+    <string name="webhook_saved">Saved</string>
+    <string name="webhook_cleared">CRM details cleared</string>
+    <string name="webhook_ready">Ready. Recordings are sent to this webhook. The token is stored encrypted.</string>
+    <string name="webhook_not_set">Not set up yet</string>
+    <string name="webhook_url_invalid">Enter the full https address that ends with /api/integration/crm/webhook/ and your organization ID</string>
+    <string name="webhook_token_missing">Enter the Integration Token</string>
+    <string name="webhook_file_type">%s is not a type the CRM accepts (mp3, wav, m4a, mpeg, mp4, ogg or aac)</string>
+    <string name="webhook_file_name_empty">%s has no name to use as the Unique ID</string>
+    <string name="webhook_file_too_large">%s is over the 50 MB limit</string>
+    <string name="webhook_not_queued">Saved in the CRM but not queued. Check that an agent has this Unique ID (the first 5 characters of the file name) and a team and template.</string>
+    <string name="webhook_error_401">The CRM did not accept the token header</string>
+    <string name="webhook_error_403">The token does not match this organization, or the workspace is suspended</string>
+    <string name="webhook_error_404">No Integration Token exists for this organization ID</string>
+    <string name="webhook_error_413">The recording is too large</string>
+    <string name="webhook_error_other">The CRM rejected the recording (HTTP %d)</string>
     <string name="crm_connect_description">Connect this app to your CRM workspace. On the website open Settings, then Connect mobile app, and scan the QR code shown there.</string>
     <string name="crm_scan_qr">Scan QR to connect</string>
     <string name="scan_qr_hint">Point the camera at the QR code on the website</string>
@@ -130,6 +165,8 @@
     <string name="audio_source">Audio source</string>
     <string name="microphone_mode">Microphone mode</string>
     <string name="noise_reduction">Noise reduction</string>
+    <string name="auto_send_recordings">Send recordings automatically</string>
+    <string name="auto_send_needs_setup">Set up CRM connect and choose a call recordings folder first</string>
     <string name="auto_send_lead_audio">Send lead audio automatically</string>
     <string name="bitrate">Bitrate</string>
     <string name="record_after_launch">Start recording automatically after launching the app</string>

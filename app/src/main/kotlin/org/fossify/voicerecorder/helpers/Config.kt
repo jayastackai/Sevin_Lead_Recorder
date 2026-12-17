@@ -99,6 +99,28 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(AUTO_SEND_LEAD_AUDIO, false)
         set(autoSendLeadAudio) = prefs.edit { putBoolean(AUTO_SEND_LEAD_AUDIO, autoSendLeadAudio) }
 
+    /** The CRM webhook address: POST /api/integration/crm/webhook/{orgId}. */
+    var webhookUrl: String
+        get() = prefs.getString(WEBHOOK_URL, "")!!
+        set(webhookUrl) = prefs.edit { putString(WEBHOOK_URL, webhookUrl) }
+
+    /** The webhook Integration Token. It is stored encrypted and never written to plain preferences. */
+    var webhookToken: String
+        get() = SecureStore.decrypt(prefs.getString(WEBHOOK_TOKEN_ENCRYPTED, "")!!).orEmpty()
+        set(webhookToken) = prefs.edit {
+            putString(WEBHOOK_TOKEN_ENCRYPTED, if (webhookToken.isEmpty()) "" else SecureStore.encrypt(webhookToken))
+        }
+
+    val isWebhookConfigured: Boolean
+        get() = webhookUrl.isNotEmpty() && webhookToken.isNotEmpty()
+
+    fun clearWebhook() {
+        prefs.edit {
+            remove(WEBHOOK_URL)
+            remove(WEBHOOK_TOKEN_ENCRYPTED)
+        }
+    }
+
     var crmApiUrl: String
         get() = prefs.getString(CRM_API_URL, "")!!
         set(crmApiUrl) = prefs.edit { putString(CRM_API_URL, crmApiUrl) }
@@ -153,6 +175,31 @@ class Config(context: Context) : BaseConfig(context) {
     var uploadApiUrl: String
         get() = prefs.getString(UPLOAD_API_URL, "")!!
         set(uploadApiUrl) = prefs.edit { putString(UPLOAD_API_URL, uploadApiUrl) }
+
+    /** The tree URI of the folder that holds the phone's call recordings, or empty if none is chosen. */
+    var callFolderUri: String
+        get() = prefs.getString(CALL_FOLDER_URI, "")!!
+        set(callFolderUri) = prefs.edit { putString(CALL_FOLDER_URI, callFolderUri) }
+
+    /** When on, new recordings in the call folder are sent to the CRM without opening the app. */
+    var autoSendRecordings: Boolean
+        get() = prefs.getBoolean(AUTO_SEND_RECORDINGS, false)
+        set(autoSendRecordings) = prefs.edit { putBoolean(AUTO_SEND_RECORDINGS, autoSendRecordings) }
+
+    /** Only recordings changed after this time (ms) are sent automatically, so old ones are never sent in bulk. */
+    var autoSendSince: Long
+        get() = prefs.getLong(AUTO_SEND_SINCE, 0L)
+        set(autoSendSince) = prefs.edit { putLong(AUTO_SEND_SINCE, autoSendSince) }
+
+    /** Recordings the CRM refused for good (wrong type or size), so automatic sending does not retry them. */
+    var skippedCallFiles: Set<String>
+        get() = prefs.getStringSet(SKIPPED_CALL_FILES, emptySet())!!.toSet()
+        set(skippedCallFiles) = prefs.edit { putStringSet(SKIPPED_CALL_FILES, skippedCallFiles) }
+
+    /** Document URIs of call recordings that were already sent to the CRM. */
+    var sentCallFiles: Set<String>
+        get() = prefs.getStringSet(SENT_CALL_FILES, emptySet())!!.toSet()
+        set(sentCallFiles) = prefs.edit { putStringSet(SENT_CALL_FILES, sentCallFiles) }
 
     var leadsJson: String
         get() = prefs.getString(LEADS, "[]")!!

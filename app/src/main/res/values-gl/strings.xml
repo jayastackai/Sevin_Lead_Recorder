@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Gravador de voz</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="recording_saved_successfully">A gravación gardouse exitosamente</string>
     <string name="recording">Gravación</string>
     <string name="no_recordings_found">No se atopou grabacions feitas por esta aplicación 

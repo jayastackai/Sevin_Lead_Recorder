@@ -212,7 +212,7 @@
                     style="@style/SettingsSwitchStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/auto_send_lead_audio" />
+                    android:text="@string/auto_send_recordings" />
 
             </RelativeLayout>
 

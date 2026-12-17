@@ -18,5 +18,6 @@ class Events {
     class LeadSendStatusChanged internal constructor(val leadId: Long)
     class CrmQrScanned internal constructor(val text: String)
     class CrmConnectionChanged internal constructor()
+    class CallFolderSelected internal constructor()
     class CardImageCaptured internal constructor(val uri: Uri, val backUri: Uri? = null)
 }

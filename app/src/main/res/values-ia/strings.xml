@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Registrator de voce</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="recording_saved_successfully">Registro salveguardate con successo</string>
     <string name="recording">In registration</string>
     <string name="delete_recordings_confirmation">Deler %s?</string>
