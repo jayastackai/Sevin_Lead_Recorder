@@ -61,6 +61,7 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         val config = context.config
         binding.webhookUrl.setText(config.webhookUrl)
         binding.webhookToken.setText("")
+        binding.webhookUniqueId.setText(config.webhookUniqueId)
         val hasToken = config.webhookToken.isNotEmpty()
         binding.webhookTokenLayout.hint = context.getString(
             if (hasToken) R.string.webhook_token_saved else R.string.webhook_token
@@ -70,7 +71,8 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         )
         binding.crmConnectedInfo.text = context.getString(
             R.string.webhook_connected_info,
-            Uri.parse(config.webhookUrl).host.orEmpty()
+            Uri.parse(config.webhookUrl).host.orEmpty(),
+            config.webhookUniqueId
         )
         showForm(!config.isWebhookConfigured)
     }
@@ -85,15 +87,18 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         val config = context.config
         val url = WebhookUploader.normalizeUrl(binding.webhookUrl.value)
         val token = WebhookUploader.normalizeToken(binding.webhookToken.value).ifEmpty { config.webhookToken }
+        val uniqueId = binding.webhookUniqueId.value.trim()
 
         binding.webhookUrlLayout.error = errorIf(url == null, R.string.webhook_url_invalid)
         binding.webhookTokenLayout.error = errorIf(token.isEmpty(), R.string.webhook_token_missing)
-        if (url == null || token.isEmpty()) {
+        binding.webhookUniqueIdLayout.error = errorIf(uniqueId.isEmpty(), R.string.webhook_unique_id_missing)
+        if (url == null || token.isEmpty() || uniqueId.isEmpty()) {
             return
         }
 
         config.webhookUrl = url
         config.webhookToken = token
+        config.webhookUniqueId = uniqueId
         showSaved()
     }
 
@@ -101,7 +106,7 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun clear() {
         context.config.clearWebhook()
-        listOf(binding.webhookUrlLayout, binding.webhookTokenLayout)
+        listOf(binding.webhookUrlLayout, binding.webhookTokenLayout, binding.webhookUniqueIdLayout)
             .forEach { it.error = null }
         showSaved()
     }

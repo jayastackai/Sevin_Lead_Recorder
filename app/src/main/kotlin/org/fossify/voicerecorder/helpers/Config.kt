@@ -111,13 +111,18 @@ class Config(context: Context) : BaseConfig(context) {
             putString(WEBHOOK_TOKEN_ENCRYPTED, if (webhookToken.isEmpty()) "" else SecureStore.encrypt(webhookToken))
         }
 
+    var webhookUniqueId: String
+        get() = prefs.getString(WEBHOOK_UNIQUE_ID, "")!!
+        set(webhookUniqueId) = prefs.edit { putString(WEBHOOK_UNIQUE_ID, webhookUniqueId) }
+
     val isWebhookConfigured: Boolean
-        get() = webhookUrl.isNotEmpty() && webhookToken.isNotEmpty()
+        get() = webhookUrl.isNotEmpty() && webhookToken.isNotEmpty() && webhookUniqueId.isNotEmpty()
 
     fun clearWebhook() {
         prefs.edit {
             remove(WEBHOOK_URL)
             remove(WEBHOOK_TOKEN_ENCRYPTED)
+            remove(WEBHOOK_UNIQUE_ID)
         }
     }
 
