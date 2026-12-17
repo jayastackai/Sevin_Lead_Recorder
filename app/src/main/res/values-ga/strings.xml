@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Taifeadán Gutha</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="recording">Taifeadadh</string>
     <string name="no_recordings_in_folder_found">Níor aimsíodh aon taifeadtaí\nsan fhillteán roghnaithe</string>
     <string name="paused">Ar shos</string>

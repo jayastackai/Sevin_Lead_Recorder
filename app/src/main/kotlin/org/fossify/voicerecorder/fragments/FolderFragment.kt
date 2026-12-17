@@ -101,6 +101,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
     private fun loadFolder() {
         val treeUri = CallFolderHelper.fromConfig(context, context.config.callFolderUri)
         if (treeUri == null) {
+            binding.folderLoading.hide()
             allFiles = emptyList()
             binding.folderPath.setText(R.string.call_folder_none)
             showPlaceholder(R.string.call_folder_pick_hint)

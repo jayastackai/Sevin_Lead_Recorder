@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Дыктафон</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="recording_saved_successfully">Запіс паспяхова захаваны</string>
     <string name="recording">Запіс</string>
     <string name="no_recordings_found">Створаныя гэтым прыкладаннем запісы

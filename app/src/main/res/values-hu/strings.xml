@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Hangrögzítő</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="recording_saved_successfully">A felvétel sikeresen mentve</string>
     <string name="recording">Felvétel</string>
     <string name="no_recordings_found">Nem található az alkalmazás által

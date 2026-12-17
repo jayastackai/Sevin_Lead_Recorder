@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Registratore Vocale</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="recording_saved_successfully">Registrazione salvata con successo</string>
     <string name="recording">Registrazione</string>
     <string name="no_recordings_found">Nessuna registrazione creata

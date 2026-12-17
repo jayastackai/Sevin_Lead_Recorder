@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Hlasový záznamník</string>
+    <string name="app_launcher_name">Audit AI</string>
     <string name="recording_saved_successfully">Nahrávka byla úspěšně uložena</string>
     <string name="recording">Nahrávám</string>
     <string name="no_recordings_found">Nebyly nalezeny žádné nahrávky
