@@ -125,6 +125,10 @@
     <string name="webhook_save">Save</string>
     <string name="webhook_clear">Clear</string>
     <string name="webhook_saved">Saved</string>
+    <string name="webhook_connected_badge">Connected</string>
+    <string name="webhook_connected_to_audit_ai">Connected to Audit AI</string>
+    <string name="webhook_connected_info">Recordings from the Folder tab are sent to %s.</string>
+    <string name="webhook_edit">Edit details</string>
     <string name="webhook_cleared">CRM details cleared</string>
     <string name="webhook_ready">Ready. Recordings are sent to this webhook. The token is stored encrypted.</string>
     <string name="webhook_not_set">Not set up yet</string>
