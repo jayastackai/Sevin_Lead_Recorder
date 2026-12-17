@@ -4,4 +4,7 @@
     <color name="color_error">@color/md_red_500_dark</color>
     <color name="color_primary">#FF1976D2</color>
     <color name="color_primary_dark">#FF0D47A1</color>
+    <color name="badge_sending">#FF757575</color>
+    <color name="badge_sent">#FF2E7D32</color>
+    <color name="badge_failed">#FFC62828</color>
 </resources>

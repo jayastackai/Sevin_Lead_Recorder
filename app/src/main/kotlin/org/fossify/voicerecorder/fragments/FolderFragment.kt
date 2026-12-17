@@ -8,7 +8,6 @@ import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.setDebouncedClickListener
-import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.MainActivity
@@ -157,7 +156,8 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         }
 
         if (!context.config.isWebhookConfigured) {
-            context.toast(R.string.crm_not_connected)
+            val message = context.getString(R.string.crm_not_connected)
+            adapter.selectedItems.forEach { adapter.setStatus(it.uri, SEND_FAILED, message) }
             return
         }
 
@@ -178,25 +178,25 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
 
         val problem = WebhookUploader.validateFile(context, file.name, file.size)
         if (problem != null) {
-            context.toast(problem)
-            adapter.setStatus(file.uri, SEND_FAILED)
+            adapter.setStatus(file.uri, SEND_FAILED, problem)
             sendNext()
             return
         }
 
         adapter.setStatus(file.uri, SEND_SENDING)
         WebhookUploader.send(context, file.uri.toUri(), file.name) { result ->
+            var message: String? = null
             result.onSuccess {
                 context.config.sentCallFiles = context.config.sentCallFiles + file.uri
                 adapter.deselect(file.uri)
                 if (!it.queued) {
-                    context.toast(R.string.webhook_not_queued)
+                    message = context.getString(R.string.webhook_not_queued)
                 }
             }.onFailure {
-                context.toast(it.message ?: context.getString(R.string.webhook_error_other, 0))
+                message = it.message ?: context.getString(R.string.webhook_error_other, 0)
             }
 
-            adapter.setStatus(file.uri, if (result.isSuccess) SEND_SENT else SEND_FAILED)
+            adapter.setStatus(file.uri, if (result.isSuccess) SEND_SENT else SEND_FAILED, message)
             sendNext()
         }
     }
