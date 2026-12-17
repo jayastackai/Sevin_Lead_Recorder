@@ -166,6 +166,7 @@ class MainActivity : SimpleActivity() {
 
     override fun onPause() {
         super.onPause()
+        AutoSendHelper.stopWatching()
         config.lastUsedViewPagerPage = binding.viewPager.currentItem
     }
 

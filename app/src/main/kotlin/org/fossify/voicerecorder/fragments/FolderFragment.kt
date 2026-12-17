@@ -206,4 +206,12 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
     fun callFolderSelected(@Suppress("UNUSED_PARAMETER") event: Events.CallFolderSelected) {
         loadFolder()
     }
+
+    @Suppress("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun callFilesSent(@Suppress("UNUSED_PARAMETER") event: Events.CallFilesSent) {
+        if (!isSending) {
+            showFiles()
+        }
+    }
 }

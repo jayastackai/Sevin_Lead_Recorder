@@ -4,16 +4,22 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import androidx.core.net.toUri
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.voicerecorder.extensions.config
+import org.fossify.voicerecorder.models.Events
 import org.fossify.voicerecorder.services.AutoSendJobService
+import org.greenrobot.eventbus.EventBus
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * Sends new recordings from the call folder to the CRM while the option is on. A job that fires when the
  * phone indexes new audio does the work without the app open, and a 15 minute job covers anything missed.
+ * While the app is open the folder is also checked every 15 seconds.
  */
 object AutoSendHelper {
     const val JOB_TRIGGER = 7101
@@ -24,7 +30,10 @@ object AutoSendHelper {
     private const val SETTLE_SECONDS = 15L
     private const val HTTP_BAD_REQUEST = 400
     private const val HTTP_TOO_LARGE = 413
-    private val lock = Any()
+    private const val POLL_SECONDS = 15L
+    private val lock = ReentrantLock()
+    private val handler = Handler(Looper.getMainLooper())
+    private var poller: Runnable? = null
 
     /** True when the CRM and a folder are set up, which automatic sending needs. */
     fun canRun(context: Context): Boolean {
@@ -75,13 +84,35 @@ object AutoSendHelper {
         )
     }
 
-    /** Called when the app opens: keeps the jobs armed and sends anything that arrived meanwhile. */
+    /** Called when the option is turned on: sends the recordings already in the folder and keeps watching. */
+    fun onTurnedOn(context: Context) {
+        context.config.autoSendSince = 0L
+        onAppOpened(context)
+    }
+
+    /** Called when the app is shown: keeps the jobs armed, sends anything waiting and checks every 15 seconds. */
     fun onAppOpened(context: Context) {
         val appContext = context.applicationContext
-        if (appContext.config.autoSendRecordings) {
-            schedule(appContext)
-            ensureBackgroundThread { sweep(appContext) }
+        if (!appContext.config.autoSendRecordings) {
+            return
         }
+
+        schedule(appContext)
+        stopWatching()
+        val task = object : Runnable {
+            override fun run() {
+                ensureBackgroundThread { sweep(appContext) }
+                handler.postDelayed(this, TimeUnit.SECONDS.toMillis(POLL_SECONDS))
+            }
+        }
+        poller = task
+        handler.post(task)
+    }
+
+    /** Called when the app is hidden. The background jobs keep working. */
+    fun stopWatching() {
+        poller?.let { handler.removeCallbacks(it) }
+        poller = null
     }
 
     private fun component(context: Context) = ComponentName(context, AutoSendJobService::class.java)
@@ -89,7 +120,12 @@ object AutoSendHelper {
     /** Sends every new, settled recording that was not sent yet. Must run off the main thread. */
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     fun sweep(context: Context) {
-        synchronized(lock) {
+        // a run already in progress covers everything, so a second one is not needed
+        if (!lock.tryLock()) {
+            return
+        }
+
+        try {
             val config = context.config
             val treeUri = CallFolderHelper.fromConfig(context, config.callFolderUri)
             if (!config.autoSendRecordings || !config.isWebhookConfigured || treeUri == null) {
@@ -107,6 +143,8 @@ object AutoSendHelper {
                     break
                 }
             }
+        } finally {
+            lock.unlock()
         }
     }
 
@@ -122,6 +160,7 @@ object AutoSendHelper {
         return try {
             WebhookUploader.sendNow(context, uri.toUri(), name)
             config.sentCallFiles = config.sentCallFiles + uri
+            EventBus.getDefault().post(Events.CallFilesSent())
             true
         } catch (e: WebhookHttpException) {
             val fileProblem = e.status == HTTP_BAD_REQUEST || e.status == HTTP_TOO_LARGE
