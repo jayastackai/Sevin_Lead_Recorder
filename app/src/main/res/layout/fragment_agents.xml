@@ -134,6 +134,52 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/agents_pager"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/normal_margin"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/agents_page_range"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:alpha="0.7"
+                        android:textSize="@dimen/normal_text_size" />
+
+                    <ImageView
+                        android:id="@+id/agents_prev"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_card"
+                        android:contentDescription="@string/lib_prev_page"
+                        android:padding="7dp"
+                        android:rotation="180"
+                        android:src="@drawable/ic_chevron_vector" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/agents_page"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:minWidth="64dp"
+                        android:textSize="@dimen/normal_text_size"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/agents_next"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_card"
+                        android:contentDescription="@string/lib_next_page"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_chevron_vector" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/agents_calls"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -161,19 +207,6 @@
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="@dimen/big_margin"
                     android:indeterminate="true"
-                    android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/agents_more"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/normal_margin"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="40dp"
-                    android:text="@string/lib_load_more"
-                    android:textSize="@dimen/normal_text_size"
                     android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>

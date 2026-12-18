@@ -10,9 +10,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
+import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
-import org.fossify.commons.extensions.setDebouncedClickListener
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.LoginActivity
 import org.fossify.voicerecorder.databinding.FragmentAgentsBinding
@@ -59,7 +59,10 @@ class AgentsFragment(context: Context, attributeSet: AttributeSet) :
         super.onAttachedToWindow()
         binding.agentsSearch.doAfterTextChanged { showAgents() }
         binding.agentsBack.setOnClickListener { closeAgent() }
-        binding.agentsMore.setDebouncedClickListener { selected?.let { loadCalls(it, page + 1) } }
+        binding.agentsPrev.setOnClickListener { selected?.takeIf { page > 1 }?.let { loadCalls(it, page - 1) } }
+        binding.agentsNext.setOnClickListener {
+            selected?.takeIf { page < totalPages }?.let { loadCalls(it, page + 1) }
+        }
         binding.agentsStatus.setOnClickListener { loadAgents() }
         setupColors()
         loadAgents()
@@ -97,7 +100,7 @@ class AgentsFragment(context: Context, attributeSet: AttributeSet) :
         val textColor = context.getProperTextColor()
         listOf(
             binding.agentsTitle, binding.agentsSearch, binding.agentsStatus, binding.agentsDetailName,
-            binding.agentsDetailInfo, binding.agentsCallsStatus, binding.agentsMore
+            binding.agentsDetailInfo, binding.agentsCallsStatus, binding.agentsPage, binding.agentsPageRange
         ).forEach { it.setTextColor(textColor) }
         binding.agentsSearch.setHintTextColor(ContextCompat.getColor(context, R.color.card_stroke))
         binding.agentsSearch.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(textColor)
@@ -251,7 +254,7 @@ class AgentsFragment(context: Context, attributeSet: AttributeSet) :
         player.stop()
         binding.agentsCalls.removeAllViews()
         rows.clear()
-        binding.agentsMore.beGone()
+        binding.agentsPager.beGone()
         binding.agentsCallsStatus.beGone()
         page = 0
         totalPages = 0
@@ -264,8 +267,12 @@ class AgentsFragment(context: Context, attributeSet: AttributeSet) :
         }
 
         isLoadingCalls = true
+        // each page replaces the one shown before
+        player.stop()
+        binding.agentsCalls.removeAllViews()
+        rows.clear()
+        binding.agentsCallsStatus.beGone()
         binding.agentsCallsLoading.beVisible()
-        binding.agentsMore.beGone()
         val query = mapOf("agentId" to agent.id.toString(), "page" to next.toString(), "limit" to PAGE_SIZE.toString())
         ConversaApi.get(context, "/calls", query) { result ->
             if (selected?.id != agent.id) {
@@ -280,7 +287,9 @@ class AgentsFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun showCalls(loadedPage: Int, data: JSONObject) {
         page = loadedPage
-        totalPages = data.optJSONObject("pagination")?.optInt("totalPages") ?: 0
+        val pagination = data.optJSONObject("pagination")
+        totalPages = pagination?.optInt("totalPages") ?: 0
+        val total = pagination?.optInt("total") ?: 0
         val calls = data.optJSONArray("calls")
         val inflater = LayoutInflater.from(context)
         for (index in 0 until (calls?.length() ?: 0)) {
@@ -300,7 +309,23 @@ class AgentsFragment(context: Context, attributeSet: AttributeSet) :
             binding.agentsCallsStatus.beGone()
         }
 
-        binding.agentsMore.visibility = if (page < totalPages) View.VISIBLE else View.GONE
+        showPager(total)
+    }
+
+    /** "8–14 of 30 calls" and "2 / 5", with the arrows dimmed on the first and last page. */
+    private fun showPager(total: Int) {
+        binding.agentsPager.beVisibleIf(rows.isNotEmpty())
+        val first = (page - 1) * PAGE_SIZE + 1
+        val last = (first + rows.size - 1).coerceAtLeast(first)
+        binding.agentsPageRange.text = context.getString(R.string.lib_page_range, first, last, total)
+        binding.agentsPage.text = context.getString(R.string.lib_page, page, totalPages.coerceAtLeast(1))
+        val primary = context.getProperPrimaryColor()
+        val arrows = listOf(binding.agentsPrev to (page > 1), binding.agentsNext to (page < totalPages))
+        arrows.forEach { (arrow, enabled) ->
+            arrow.setColorFilter(primary)
+            arrow.isEnabled = enabled
+            arrow.alpha = if (enabled) 1f else DISABLED_ALPHA
+        }
     }
 
     private fun showPlayStates() {
@@ -354,7 +379,8 @@ class AgentsFragment(context: Context, attributeSet: AttributeSet) :
 
     private companion object {
         const val AGENT_LIMIT = 100
-        const val PAGE_SIZE = 20
+        const val PAGE_SIZE = 7
+        const val DISABLED_ALPHA = 0.3f
         const val SESSION_EXPIRED = "SESSION_EXPIRED"
     }
 }
