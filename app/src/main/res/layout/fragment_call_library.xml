@@ -103,7 +103,7 @@
                     android:orientation="horizontal">
 
                     <Spinner
-                        android:id="@+id/library_team"
+                        android:id="@+id/library_kind"
                         android:layout_width="0dp"
                         android:layout_height="40dp"
                         android:layout_marginEnd="@dimen/small_margin"
@@ -126,117 +126,6 @@
                         android:popupBackground="@drawable/bg_popup_menu"
                         android:spinnerMode="dropdown" />
                 </LinearLayout>
-
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/medium_margin"
-                    android:scrollbars="none">
-
-                    <com.google.android.material.button.MaterialButtonToggleGroup
-                        android:id="@+id/library_filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        app:selectionRequired="true"
-                        app:singleSelection="true">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/library_chip_all"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="34dp"
-                            android:paddingStart="@dimen/normal_margin"
-                            android:paddingEnd="@dimen/normal_margin"
-                            android:text="@string/lib_chip_all"
-                            android:textColor="@color/toggle_text"
-                            android:textSize="@dimen/smaller_text_size"
-                            app:backgroundTint="@color/toggle_bg" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/library_chip_unassigned"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="34dp"
-                            android:paddingStart="@dimen/normal_margin"
-                            android:paddingEnd="@dimen/normal_margin"
-                            android:text="@string/lib_tab_unassigned"
-                            android:textColor="@color/toggle_text"
-                            android:textSize="@dimen/smaller_text_size"
-                            app:backgroundTint="@color/toggle_bg" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/library_chip_passed"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="34dp"
-                            android:paddingStart="@dimen/normal_margin"
-                            android:paddingEnd="@dimen/normal_margin"
-                            android:text="@string/lib_chip_passed"
-                            android:textColor="@color/toggle_text"
-                            android:textSize="@dimen/smaller_text_size"
-                            app:backgroundTint="@color/toggle_bg" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/library_chip_coaching"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="34dp"
-                            android:paddingStart="@dimen/normal_margin"
-                            android:paddingEnd="@dimen/normal_margin"
-                            android:text="@string/lib_chip_coaching"
-                            android:textColor="@color/toggle_text"
-                            android:textSize="@dimen/smaller_text_size"
-                            app:backgroundTint="@color/toggle_bg" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/library_chip_processing"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="34dp"
-                            android:paddingStart="@dimen/normal_margin"
-                            android:paddingEnd="@dimen/normal_margin"
-                            android:text="@string/lib_status_processing"
-                            android:textColor="@color/toggle_text"
-                            android:textSize="@dimen/smaller_text_size"
-                            app:backgroundTint="@color/toggle_bg" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/library_chip_failed"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="34dp"
-                            android:paddingStart="@dimen/normal_margin"
-                            android:paddingEnd="@dimen/normal_margin"
-                            android:text="@string/lib_status_failed"
-                            android:textColor="@color/toggle_text"
-                            android:textSize="@dimen/smaller_text_size"
-                            app:backgroundTint="@color/toggle_bg" />
-                    </com.google.android.material.button.MaterialButtonToggleGroup>
-                </HorizontalScrollView>
             </LinearLayout>
 
             <LinearLayout

@@ -276,9 +276,8 @@
     <string name="main_more_options">More options</string>
     <string name="lib_search_hint">Search call ID, customer or phone…</string>
     <string name="lib_search">Search</string>
-    <string name="lib_all_teams">All teams</string>
     <string name="lib_all_agents">All agents</string>
-    <string name="lib_chip_all">All</string>
+    <string name="lib_chip_all">All calls</string>
     <string name="lib_chip_passed">Passed</string>
     <string name="lib_chip_coaching">Coaching</string>
 </resources>

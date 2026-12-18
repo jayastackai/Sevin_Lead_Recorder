@@ -30,13 +30,13 @@ import org.fossify.voicerecorder.helpers.ConversaUser
 import org.fossify.voicerecorder.helpers.stringOrEmpty
 import org.json.JSONObject
 
-/** A choice of a filter list. A null [id] means "all". [teamId] links an agent to a team. */
-private data class FilterOption(val id: Long?, val label: String, val teamId: Long? = null) {
+/** A choice of a filter list. A null [id] means "all". */
+private data class FilterOption(val id: Long?, val label: String) {
     override fun toString() = label
 }
 
 /**
- * Call Library tab: the total and unassigned call counts, a search box, team and agent filters, status chips and a
+ * Call Library tab: the total and unassigned call counts, a search box, a status filter, an agent filter and a
  * paged list of calls. Each call has a play button that streams its audio.
  */
 @Suppress("TooManyFunctions")
@@ -45,12 +45,9 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     private lateinit var binding: FragmentCallLibraryBinding
     private val rows = HashMap<Long, ItemCallBinding>()
-    private var chip = R.id.library_chip_all
+    private var kind = KIND_ALL
     private var search = ""
-    private var teamId: Long? = null
     private var agentId: Long? = null
-    private var teams: List<FilterOption> = emptyList()
-    private var agents: List<FilterOption> = emptyList()
     private var page = 0
     private var totalPages = 0
     private var listRequest = 0
@@ -66,13 +63,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryStatTotal.statLabel.setText(R.string.lib_total)
         binding.libraryStatUnassigned.statLabel.setText(R.string.lib_unassigned)
         binding.libraryMore.setDebouncedClickListener { loadPage(page + 1) }
-        binding.libraryFilter.check(R.id.library_chip_all)
-        binding.libraryFilter.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked && checkedId != chip) {
-                chip = checkedId
-                reloadList()
-            }
-        }
+        bindKinds()
         binding.librarySearchButton.setOnClickListener { applySearch() }
         binding.librarySearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -171,13 +162,29 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryStats.beVisible()
     }
 
-    /** Admins and heads get teams and agents from the library filters. Managers get their own agents. */
+    /** The status filter: all calls, unassigned calls, or calls by score or processing state. */
+    private fun bindKinds() {
+        val labels = listOf(
+            R.string.lib_chip_all, R.string.lib_tab_unassigned, R.string.lib_chip_passed,
+            R.string.lib_chip_coaching, R.string.lib_status_processing, R.string.lib_status_failed
+        )
+        val options = labels.mapIndexed { index, label -> FilterOption(index.toLong(), context.getString(label)) }
+        bindSpinner(binding.libraryKind, options) {
+            val picked = it.id?.toInt() ?: KIND_ALL
+            if (picked != kind) {
+                kind = picked
+                binding.libraryAgent.beVisibleIf(kind != KIND_UNASSIGNED)
+                reloadList()
+            }
+        }
+    }
+
+    /** Admins and heads get the agents from the library filters. Managers get their own agents. */
     private fun loadFilterOptions(user: ConversaUser) {
         val role = user.role.uppercase()
         if (role == "ADMIN" || role == "HEAD") {
             ConversaApi.get(context, "/calls/library-filters", emptyMap()) { result ->
-                result.onSuccess { setFilterOptions(parseTeams(it), parseUsers(it)) }
-                    .onFailure { setFilterOptions(emptyList(), emptyList()) }
+                bindAgents(result.getOrNull()?.let { parseUsers(it) }.orEmpty())
             }
         } else {
             val query = mapOf("limit" to AGENT_LIMIT.toString(), "sortBy" to "name", "sortOrder" to "asc")
@@ -187,16 +194,8 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
                     val agent = list?.optJSONObject(index) ?: return@mapNotNull null
                     FilterOption(agent.optLong("agentId", agent.optLong("id")), agent.stringOrEmpty("name"))
                 }
-                setFilterOptions(emptyList(), options)
+                bindAgents(options)
             }
-        }
-    }
-
-    private fun parseTeams(data: JSONObject): List<FilterOption> {
-        val list = data.optJSONArray("teams")
-        return (0 until (list?.length() ?: 0)).mapNotNull { index ->
-            val team = list?.optJSONObject(index) ?: return@mapNotNull null
-            FilterOption(team.optLong("id"), team.stringOrEmpty("name"))
         }
     }
 
@@ -205,31 +204,12 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         return (0 until (list?.length() ?: 0)).mapNotNull { index ->
             val user = list?.optJSONObject(index) ?: return@mapNotNull null
             if (user.stringOrEmpty("role").uppercase() != "AGENT") return@mapNotNull null
-            val team = if (user.isNull("teamId")) null else user.optLong("teamId")
-            FilterOption(user.optLong("id"), user.stringOrEmpty("name"), team)
+            FilterOption(user.optLong("id"), user.stringOrEmpty("name"))
         }
     }
 
-    private fun setFilterOptions(teamOptions: List<FilterOption>, agentOptions: List<FilterOption>) {
-        teams = teamOptions
-        agents = agentOptions
-        binding.libraryTeam.beVisibleIf(teams.isNotEmpty())
-        val teamChoices = listOf(FilterOption(null, context.getString(R.string.lib_all_teams))) + teams
-        bindSpinner(binding.libraryTeam, teamChoices) {
-            if (it.id != teamId) {
-                teamId = it.id
-                agentId = null
-                bindAgents()
-                reloadList()
-            }
-        }
-        bindAgents()
-    }
-
-    /** The agent list only offers agents of the chosen team. */
-    private fun bindAgents() {
-        val shown = agents.filter { teamId == null || it.teamId == teamId }
-        val agentChoices = listOf(FilterOption(null, context.getString(R.string.lib_all_agents))) + shown
+    private fun bindAgents(agents: List<FilterOption>) {
+        val agentChoices = listOf(FilterOption(null, context.getString(R.string.lib_all_agents))) + agents
         bindSpinner(binding.libraryAgent, agentChoices) {
             if (it.id != agentId) {
                 agentId = it.id
@@ -261,20 +241,19 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             query["search"] = search
         }
 
-        if (chip == R.id.library_chip_unassigned) {
+        if (kind == KIND_UNASSIGNED) {
             return "/calls/unassigned" to query
         }
 
         // the same scope as the Total calls count: every status, assigned or not
         query["showAll"] = "true"
         query["status"] = "ALL"
-        teamId?.let { query["teamId"] = it.toString() }
         agentId?.let { query["agentId"] = it.toString() }
-        when (chip) {
-            R.id.library_chip_passed -> query["score"] = "gte$PASSED_SCORE"
-            R.id.library_chip_coaching -> query["score"] = "lt$COACHING_SCORE"
-            R.id.library_chip_processing -> query["status"] = "PROCESSING"
-            R.id.library_chip_failed -> query["status"] = "FAILED"
+        when (kind) {
+            KIND_PASSED -> query["score"] = "gte$PASSED_SCORE"
+            KIND_COACHING -> query["score"] = "lt$COACHING_SCORE"
+            KIND_PROCESSING -> query["status"] = "PROCESSING"
+            KIND_FAILED -> query["status"] = "FAILED"
         }
         return "/calls" to query
     }
@@ -305,7 +284,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
         binding.libraryCalls.beVisibleIf(rows.isNotEmpty())
         if (rows.isEmpty()) {
-            showStatus(if (chip == R.id.library_chip_unassigned) R.string.lib_no_unassigned else R.string.lib_no_calls)
+            showStatus(if (kind == KIND_UNASSIGNED) R.string.lib_no_unassigned else R.string.lib_no_calls)
         } else {
             binding.libraryStatus.beGone()
         }
@@ -361,6 +340,12 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
     }
 
     companion object {
+        private const val KIND_ALL = 0
+        private const val KIND_UNASSIGNED = 1
+        private const val KIND_PASSED = 2
+        private const val KIND_COACHING = 3
+        private const val KIND_PROCESSING = 4
+        private const val KIND_FAILED = 5
         private const val PAGE_SIZE = 20
         private const val AGENT_LIMIT = 100
         private const val PASSED_SCORE = 80
