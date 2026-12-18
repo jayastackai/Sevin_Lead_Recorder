@@ -37,6 +37,7 @@ import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.FOLDER_PAGE
+import org.fossify.voicerecorder.helpers.ConversaUser
 import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.extensions.deleteExpiredTrashedRecordings
@@ -201,11 +202,13 @@ class MainActivity : SimpleActivity() {
     }
 
     override fun onBackPressedCompat(): Boolean {
-        return if (binding.mainMenu.isSearchOpen) {
-            binding.mainMenu.closeSearch()
-            true
-        } else {
-            false
+        return when {
+            binding.mainMenu.isSearchOpen -> {
+                binding.mainMenu.closeSearch()
+                true
+            }
+
+            else -> getPagerAdapter()?.onBackPressed(binding.viewPager.currentItem) == true
         }
     }
 
@@ -224,8 +227,9 @@ class MainActivity : SimpleActivity() {
         binding.mainMenu.setupMenu()
 
         binding.mainMenu.onSearchOpenListener = {
-            if (binding.viewPager.currentItem != FOLDER_PAGE) {
-                binding.viewPager.currentItem = FOLDER_PAGE
+            val folder = getPagerAdapter()?.positionOf(FOLDER_PAGE) ?: -1
+            if (folder >= 0 && binding.viewPager.currentItem != folder) {
+                binding.viewPager.currentItem = folder
             }
         }
 
@@ -249,7 +253,7 @@ class MainActivity : SimpleActivity() {
         // only the Folder tab uses the search bar; the other tabs have their own header
         // Collapse the bar instead of using GONE: a GONE view keeps its last bounds and the
         // scrolling-view behavior would keep offsetting the page below it.
-        val show = position == FOLDER_PAGE
+        val show = position == getPagerAdapter()?.positionOf(FOLDER_PAGE)
         binding.mainMenu.layoutParams = binding.mainMenu.layoutParams.apply {
             height = if (show) ViewGroup.LayoutParams.WRAP_CONTENT else 0
         }
@@ -284,11 +288,10 @@ class MainActivity : SimpleActivity() {
 
     private fun setupViewPager() {
         binding.mainTabsHolder.removeAllTabs()
-        val tabDrawables = arrayOf(
-            R.drawable.ic_dashboard_vector, R.drawable.ic_call_library_vector,
-            R.drawable.ic_folder_vector, R.drawable.ic_crm_connect_vector
-        )
-        val tabLabels = arrayOf(R.string.dashboard, R.string.lib_title, R.string.folder, R.string.crm_connect)
+        val role = ConversaUser.fromJson(config.conversaUser)?.role.orEmpty()
+        val pages = ViewPagerAdapter.pagesFor(role)
+        val tabDrawables = pages.map { tabIcon(it) }
+        val tabLabels = pages.map { tabLabel(it) }
 
         tabDrawables.forEachIndexed { i, drawableId ->
             binding.mainTabsHolder.newTab()
@@ -317,7 +320,7 @@ class MainActivity : SimpleActivity() {
         binding.mainTabsHolder.onTabSelectionChanged(
             tabUnselectedAction = {
                 updateBottomTabItemColors(it.customView, false)
-                if (it.position != FOLDER_PAGE) {
+                if (it.position != getPagerAdapter()?.positionOf(FOLDER_PAGE)) {
                     binding.mainMenu.closeSearch()
                 }
             },
@@ -329,17 +332,33 @@ class MainActivity : SimpleActivity() {
             }
         )
 
-        binding.viewPager.adapter = ViewPagerAdapter(this)
-        binding.viewPager.offscreenPageLimit = ViewPagerAdapter.PAGE_COUNT - 1
+        binding.viewPager.adapter = ViewPagerAdapter(this, pages)
+        binding.viewPager.offscreenPageLimit = pages.size - 1
         binding.viewPager.onPageChangeListener {
             binding.mainTabsHolder.getTabAt(it)?.select()
             updateMainMenuVisibility(it)
         }
 
-        val lastUsedPage = config.lastUsedViewPagerPage.coerceIn(0, ViewPagerAdapter.PAGE_COUNT - 1)
+        val lastUsedPage = config.lastUsedViewPagerPage.coerceIn(0, pages.size - 1)
         binding.viewPager.currentItem = lastUsedPage
         binding.mainTabsHolder.getTabAt(lastUsedPage)?.select()
         updateMainMenuVisibility(lastUsedPage)
+    }
+
+    private fun tabIcon(page: Int) = when (page) {
+        ViewPagerAdapter.DASHBOARD_PAGE -> R.drawable.ic_dashboard_vector
+        ViewPagerAdapter.LIBRARY_PAGE -> R.drawable.ic_call_library_vector
+        ViewPagerAdapter.AGENTS_PAGE -> R.drawable.ic_agents_vector
+        FOLDER_PAGE -> R.drawable.ic_folder_vector
+        else -> R.drawable.ic_crm_connect_vector
+    }
+
+    private fun tabLabel(page: Int) = when (page) {
+        ViewPagerAdapter.DASHBOARD_PAGE -> R.string.dashboard
+        ViewPagerAdapter.LIBRARY_PAGE -> R.string.lib_title
+        ViewPagerAdapter.AGENTS_PAGE -> R.string.agents_title
+        FOLDER_PAGE -> R.string.folder
+        else -> R.string.crm_connect
     }
 
     private fun setupTabColors() {

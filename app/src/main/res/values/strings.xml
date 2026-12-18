@@ -267,4 +267,10 @@
     <string name="dash_col_calls">Calls</string>
     <string name="dash_col_avg_qa">Avg QA</string>
     <string name="dash_col_flags">Flags</string>
+    <string name="agents_title">Agents</string>
+    <string name="agents_search_hint">Search agents</string>
+    <string name="agents_back">Back</string>
+    <string name="agents_none">No agents found</string>
+    <string name="agents_no_calls">No calls for this agent</string>
+    <string name="agents_info">%1$s · %2$d calls</string>
 </resources>
