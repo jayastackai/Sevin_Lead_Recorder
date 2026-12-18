@@ -10,6 +10,9 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
@@ -45,6 +48,14 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
     override fun onFinishInflate() {
         super.onFinishInflate()
         binding = FragmentDashboardBinding.bind(this)
+        val content = binding.dashboardScrollContent
+        val basePaddingTop = content.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            view.updatePadding(top = basePaddingTop + top)
+            insets
+        }
+        ViewCompat.requestApplyInsets(content)
     }
 
     override fun onAttachedToWindow() {
