@@ -14,6 +14,8 @@ abstract class MyViewPagerFragment(context: Context, attributeSet: AttributeSet)
 
     abstract fun onDestroy()
 
+    open fun onPause() {}
+
     open fun onLoadingStart() {}
 
     open fun onLoadingEnd(recordings: ArrayList<Recording>) {}

@@ -14,9 +14,10 @@ class ViewPagerAdapter(
 ) : PagerAdapter() {
     companion object {
         const val DASHBOARD_PAGE = 0
-        const val FOLDER_PAGE = 1
-        const val CRM_PAGE = 2
-        const val PAGE_COUNT = 3
+        const val LIBRARY_PAGE = 1
+        const val FOLDER_PAGE = 2
+        const val CRM_PAGE = 3
+        const val PAGE_COUNT = 4
     }
 
     private val fragments = SparseArray<MyViewPagerFragment>()
@@ -24,6 +25,7 @@ class ViewPagerAdapter(
     override fun instantiateItem(container: ViewGroup, position: Int): Any {
         val layout = when (position) {
             DASHBOARD_PAGE -> R.layout.fragment_dashboard
+            LIBRARY_PAGE -> R.layout.fragment_call_library
             FOLDER_PAGE -> R.layout.fragment_folder
             CRM_PAGE -> R.layout.fragment_crm_connect
             else -> throw IllegalArgumentException("Invalid position. Count = $count, requested position = $position")
@@ -47,6 +49,12 @@ class ViewPagerAdapter(
     fun onResume() {
         for (i in 0 until fragments.size()) {
             fragments[i].onResume()
+        }
+    }
+
+    fun onPause() {
+        for (i in 0 until fragments.size()) {
+            fragments[i].onPause()
         }
     }
 

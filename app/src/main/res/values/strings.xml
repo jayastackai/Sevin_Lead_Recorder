@@ -224,4 +224,17 @@
     <string name="dash_not_allowed">The dashboard is for managers. Your role does not have access.</string>
     <string name="dash_agent_calls">%d calls</string>
     <string name="dash_agent_score">Score %s</string>
+    <string name="lib_title">Call Library</string>
+    <string name="lib_total">Total calls</string>
+    <string name="lib_unassigned">Unassigned calls</string>
+    <string name="lib_load_more">Load more</string>
+    <string name="lib_no_calls">No calls yet</string>
+    <string name="lib_no_audio">This call has no audio</string>
+    <string name="lib_play_error">Could not play this call</string>
+    <string name="lib_play">Play</string>
+    <string name="lib_pause">Pause</string>
+    <string name="lib_unassigned_agent">Unassigned</string>
+    <string name="lib_status_completed">Completed</string>
+    <string name="lib_status_failed">Failed</string>
+    <string name="lib_status_processing">Processing</string>
 </resources>

@@ -179,6 +179,7 @@ class MainActivity : SimpleActivity() {
         }
 
         AutoSendHelper.stopWatching()
+        getPagerAdapter()?.onPause()
         config.lastUsedViewPagerPage = binding.viewPager.currentItem
     }
 
@@ -284,9 +285,10 @@ class MainActivity : SimpleActivity() {
     private fun setupViewPager() {
         binding.mainTabsHolder.removeAllTabs()
         val tabDrawables = arrayOf(
-            R.drawable.ic_dashboard_vector, R.drawable.ic_folder_vector, R.drawable.ic_crm_connect_vector
+            R.drawable.ic_dashboard_vector, R.drawable.ic_call_library_vector,
+            R.drawable.ic_folder_vector, R.drawable.ic_crm_connect_vector
         )
-        val tabLabels = arrayOf(R.string.dashboard, R.string.folder, R.string.crm_connect)
+        val tabLabels = arrayOf(R.string.dashboard, R.string.lib_title, R.string.folder, R.string.crm_connect)
 
         tabDrawables.forEachIndexed { i, drawableId ->
             binding.mainTabsHolder.newTab()
@@ -328,7 +330,7 @@ class MainActivity : SimpleActivity() {
         )
 
         binding.viewPager.adapter = ViewPagerAdapter(this)
-        binding.viewPager.offscreenPageLimit = 2
+        binding.viewPager.offscreenPageLimit = ViewPagerAdapter.PAGE_COUNT - 1
         binding.viewPager.onPageChangeListener {
             binding.mainTabsHolder.getTabAt(it)?.select()
             updateMainMenuVisibility(it)
