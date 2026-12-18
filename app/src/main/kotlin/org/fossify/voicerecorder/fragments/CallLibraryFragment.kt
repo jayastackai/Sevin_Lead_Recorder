@@ -47,6 +47,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
     private var sortKey: String? = null
     private var sortDescending = false
     private var kind = KIND_ALL
+    private var isAgentView = false
     private var search = ""
     private var agentId: Long? = null
     private var page = 0
@@ -65,7 +66,6 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryStatUnassigned.statLabel.setText(R.string.lib_unassigned)
         binding.libraryPrev.setOnClickListener { if (page > 1) loadPage(page - 1) }
         binding.libraryNext.setOnClickListener { if (page < totalPages) loadPage(page + 1) }
-        bindKinds()
         binding.librarySearchButton.setOnClickListener { applySearch() }
         binding.libraryColAgent.setOnClickListener { sortBy(SORT_AGENT) }
         binding.libraryColCustomer.setOnClickListener { sortBy(SORT_CUSTOMER) }
@@ -129,12 +129,18 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
         resetList()
         binding.libraryStats.beGone()
-        if (!user.canSeeManagerDashboard) {
+        isAgentView = user.isAgent
+        if (!user.canSeeManagerDashboard && !isAgentView) {
             showStatus(R.string.dash_not_allowed)
             return
         }
 
-        ConversaApi.get(context, "/calls/overview", emptyMap()) { result ->
+        bindKinds()
+        binding.libraryStatUnassigned.statLabel.setText(
+            if (isAgentView) R.string.lib_completed else R.string.lib_unassigned
+        )
+        val overviewPath = if (isAgentView) "/calls/my-calls/overview" else "/calls/overview"
+        ConversaApi.get(context, overviewPath, emptyMap()) { result ->
             result.onSuccess { showCounts(it) }.onFailure { showError(it) }
         }
         loadFilterOptions(user)
@@ -195,17 +201,19 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun showCounts(data: JSONObject) {
         binding.libraryStatTotal.statValue.text = data.optInt("total").toString()
-        binding.libraryStatUnassigned.statValue.text = data.optInt("unassigned").toString()
+        val secondKey = if (isAgentView) "completed" else "unassigned"
+        binding.libraryStatUnassigned.statValue.text = data.optInt(secondKey).toString()
         binding.libraryStats.beVisible()
     }
 
     /** The status filter: all calls, unassigned calls, or calls by score or processing state. */
     private fun bindKinds() {
-        val labels = listOf(
-            R.string.lib_chip_all, R.string.lib_tab_unassigned, R.string.lib_chip_passed,
-            R.string.lib_chip_coaching, R.string.lib_status_processing, R.string.lib_status_failed
-        )
-        val options = labels.mapIndexed { index, label -> FilterOption(index.toLong(), context.getString(label)) }
+        val kinds = listOf(
+            KIND_ALL to R.string.lib_chip_all, KIND_UNASSIGNED to R.string.lib_tab_unassigned,
+            KIND_PASSED to R.string.lib_chip_passed, KIND_COACHING to R.string.lib_chip_coaching,
+            KIND_PROCESSING to R.string.lib_status_processing, KIND_FAILED to R.string.lib_status_failed
+        ).filter { !isAgentView || it.first != KIND_UNASSIGNED }
+        val options = kinds.map { (id, label) -> FilterOption(id.toLong(), context.getString(label)) }
         bindSpinner(binding.libraryKind, options) {
             val picked = it.id?.toInt() ?: KIND_ALL
             if (picked != kind) {
@@ -218,6 +226,11 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     /** Admins and heads get the agents from the library filters. Managers get their own agents. */
     private fun loadFilterOptions(user: ConversaUser) {
+        binding.libraryAgent.beVisibleIf(!isAgentView)
+        if (isAgentView) {
+            return
+        }
+
         val role = user.role.uppercase()
         if (role == "ADMIN" || role == "HEAD") {
             ConversaApi.get(context, "/calls/library-filters", emptyMap()) { result ->
@@ -278,6 +291,10 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             query["search"] = search
         }
 
+        if (isAgentView) {
+            return "/calls/my-calls" to agentQuery(query)
+        }
+
         sortKey?.let {
             query["sortKey"] = it
             query["sortDirection"] = if (sortDescending) "desc" else "asc"
@@ -298,6 +315,21 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             KIND_FAILED -> query["status"] = "FAILED"
         }
         return "/calls" to query
+    }
+
+    /** The agent's own calls use sortBy / sortOrder, which cannot sort by agent. */
+    private fun agentQuery(query: HashMap<String, String>): Map<String, String> {
+        sortKey?.takeIf { it != SORT_AGENT }?.let {
+            query["sortBy"] = it
+            query["sortOrder"] = if (sortDescending) "desc" else "asc"
+        }
+        when (kind) {
+            KIND_PASSED -> query["score"] = "gte$PASSED_SCORE"
+            KIND_COACHING -> query["score"] = "lt$COACHING_SCORE"
+            KIND_PROCESSING -> query["status"] = "PROCESSING"
+            KIND_FAILED -> query["status"] = "FAILED"
+        }
+        return query
     }
 
     private fun loadPage(next: Int) {

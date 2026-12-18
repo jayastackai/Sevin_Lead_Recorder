@@ -287,4 +287,5 @@
     <string name="lib_col_agent">AGENT</string>
     <string name="lib_col_customer">CUSTOMER</string>
     <string name="lib_col_duration">DURATION</string>
+    <string name="lib_completed">Completed calls</string>
 </resources>

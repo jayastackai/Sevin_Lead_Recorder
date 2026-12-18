@@ -31,6 +31,9 @@ data class ConversaUser(
 ) {
     val canSeeManagerDashboard get() = role.uppercase() in MANAGER_ROLES
 
+    /** Agents see only their own dashboard and their own calls. */
+    val isAgent get() = role.uppercase() == "AGENT"
+
     /** Admins and above see the whole organisation. They use the admin dashboard, which needs a call type. */
     val isOrganizationWide get() = role.uppercase() in ORGANIZATION_ROLES
 

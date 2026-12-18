@@ -30,6 +30,35 @@ data class DashboardData(
 /** Turns the platform's dashboard answers into [DashboardData]. */
 object DashboardParser {
     private const val DEFAULT_TARGET = 40.0
+    private const val DATE_KEY_LENGTH = 10
+
+    /** The agent's own dashboard: totals in "computed" and one row per day in "charts.daily". */
+    fun fromAgent(data: JSONObject): DashboardData {
+        val computed = data.optJSONObject("computed") ?: JSONObject()
+        val daily = data.optJSONObject("charts")?.optJSONArray("daily")
+        val trend = (0 until (daily?.length() ?: 0)).mapNotNull { index ->
+            val day = daily?.optJSONObject(index) ?: return@mapNotNull null
+            DayPoint(
+                date = day.stringOrEmpty("date").take(DATE_KEY_LENGTH),
+                score = day.optDouble("avgScore", 0.0).takeIf { it > 0 },
+                calls = day.optInt("callCompleted") + day.optInt("callFailed"),
+                good = day.optInt("goodCalls"),
+                bad = day.optInt("badCalls")
+            )
+        }
+        return DashboardData(
+            totalCalls = computed.optInt("totalCalls"),
+            completedCalls = computed.optInt("completedCalls"),
+            failedCalls = computed.optInt("failedCalls"),
+            avgScore = computed.optDouble("avgScore", 0.0).takeIf { it > 0 },
+            avgDurationSeconds = computed.optDouble("avgCallDuration", 0.0),
+            flags = computed.optInt("complianceBreaches"),
+            flagRate = computed.optDouble("complianceBreachRate", 0.0).toInt(),
+            target = computed.optDouble("goodCallThreshold", DEFAULT_TARGET).takeIf { it > 0 } ?: DEFAULT_TARGET,
+            trend = trend,
+            rows = emptyList()
+        )
+    }
 
     /** The admin overview: totals, a daily trend with scores and a list of teams. */
     fun fromAdmin(data: JSONObject): DashboardData {

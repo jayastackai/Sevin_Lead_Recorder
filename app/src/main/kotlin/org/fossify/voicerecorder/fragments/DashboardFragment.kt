@@ -116,6 +116,14 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
             R.string.dash_role_org, user.role.lowercase().replace('_', ' '), user.organization
         ).trimEnd(' ', '·')
         binding.dashboardContent.beGone()
+        if (user.isAgent) {
+            val id = ++requestId
+            binding.dashboardStatus.beGone()
+            binding.dashboardLoading.beVisible()
+            loadAgent(id)
+            return
+        }
+
         if (!user.canSeeManagerDashboard) {
             showStatus(R.string.dash_not_allowed)
             return
@@ -128,6 +136,15 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
             loadOrganization(id, user)
         } else {
             loadManager(id)
+        }
+    }
+
+    /** An agent sees only their own numbers. */
+    private fun loadAgent(id: Int) {
+        ConversaApi.get(context, "/dashboard/agent", mapOf("filter" to filter, "view" to "overview")) { result ->
+            if (id == requestId) {
+                result.onSuccess { render(DashboardParser.fromAgent(it)) }.onFailure { showError(it) }
+            }
         }
     }
 
@@ -203,6 +220,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         renderTrend(data)
         renderSplit(data)
         renderRows(data)
+        binding.dashboardScorecardCard.beVisibleIf(currentUser()?.isAgent != true)
         binding.dashboardContent.beVisible()
     }
 
@@ -262,17 +280,20 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         val onResult: (Result<org.json.JSONObject>) -> Unit = { result ->
             if (id == requestId) {
                 result.onSuccess { json ->
-                    val trend = if (user.isOrganizationWide) {
-                        DashboardParser.fromAdmin(json).trend
-                    } else {
-                        DashboardParser.fromManager(json, emptyList()).trend
+                    val trend = when {
+                        user.isAgent -> DashboardParser.fromAgent(json).trend
+                        user.isOrganizationWide -> DashboardParser.fromAdmin(json).trend
+                        else -> DashboardParser.fromManager(json, emptyList()).trend
                     }
                     showVolume(trend)
                 }.onFailure { binding.dashboardTrendCard.beGone() }
             }
         }
 
-        if (user.isOrganizationWide) {
+        if (user.isAgent) {
+            val query = mapOf("filter" to FILTER_LAST7, "view" to "overview")
+            ConversaApi.get(context, "/dashboard/agent", query, onResult)
+        } else if (user.isOrganizationWide) {
             val vertical = user.verticals.firstOrNull() ?: return
             val query = mapOf("filter" to FILTER_LAST7, "vertical" to vertical)
             ConversaApi.get(context, "/dashboard/admin/overview", query, onResult)
