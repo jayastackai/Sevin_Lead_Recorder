@@ -2,9 +2,14 @@ package org.fossify.voicerecorder.fragments
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.ColorStateList
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
@@ -15,17 +20,20 @@ import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.LoginActivity
 import org.fossify.voicerecorder.databinding.FragmentDashboardBinding
 import org.fossify.voicerecorder.databinding.ItemDashboardAgentBinding
-import org.fossify.voicerecorder.databinding.ItemDashboardStatBinding
+import org.fossify.voicerecorder.databinding.ItemDashboardKpiBinding
+import org.fossify.voicerecorder.databinding.ItemLegendBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.ConversaApi
 import org.fossify.voicerecorder.helpers.ConversaException
 import org.fossify.voicerecorder.helpers.ConversaUser
-import org.fossify.voicerecorder.helpers.stringOrEmpty
-import org.json.JSONArray
-import org.json.JSONObject
+import org.fossify.voicerecorder.helpers.DashboardData
+import org.fossify.voicerecorder.helpers.DashboardParser
 import java.util.Locale
 
-/** Dashboard tab: call totals and the busiest agents for the signed-in manager, for a chosen date range. */
+/**
+ * Dashboard tab: the key numbers, the score and volume trend, the call quality split and a scorecard of teams (for
+ * admins) or agents (for managers), for a chosen period. Every number comes from the platform.
+ */
 @Suppress("TooManyFunctions")
 class DashboardFragment(context: Context, attributeSet: AttributeSet) :
     MyViewPagerFragment(context, attributeSet) {
@@ -33,7 +41,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
     private lateinit var binding: FragmentDashboardBinding
     private var filter = FILTER_LAST7
     private var requestId = 0
-    private var loadedFor: String? = null
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -55,7 +62,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         }
         binding.dashboardSignOut.setDebouncedClickListener { signOut() }
         binding.dashboardStatus.setOnClickListener { load() }
-        setupLabels()
         setupColors()
         load()
     }
@@ -68,28 +74,23 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         requestId++
     }
 
-    private fun setupLabels() {
-        binding.dashboardStatTotal.statLabel.setText(R.string.dash_stat_total)
-        binding.dashboardStatCompleted.statLabel.setText(R.string.dash_stat_completed)
-        binding.dashboardStatFailed.statLabel.setText(R.string.dash_stat_failed)
-        binding.dashboardStatDuration.statLabel.setText(R.string.dash_stat_duration)
-    }
-
     private fun setupColors() {
         val textColor = context.getProperTextColor()
-        val primary = context.getProperPrimaryColor()
         listOf(
-            binding.dashboardHello, binding.dashboardRole, binding.dashboardStatus,
+            binding.dashboardHello, binding.dashboardRole, binding.dashboardStatus, binding.dashboardTrendTitle,
+            binding.dashboardTrendSub, binding.dashboardTrendLegend, binding.dashboardSplitTitle,
+            binding.dashboardSplitSub, binding.dashboardDonutTotal, binding.dashboardDonutLabel,
             binding.dashboardAgentsTitle, binding.dashboardAgentsEmpty, binding.dashboardSignOut
         ).forEach { it.setTextColor(textColor) }
-        listOf<ItemDashboardStatBinding>(
-            binding.dashboardStatTotal, binding.dashboardStatCompleted,
-            binding.dashboardStatFailed, binding.dashboardStatDuration
+        listOf(
+            binding.dashboardKpiCalls, binding.dashboardKpiScore,
+            binding.dashboardKpiFailed, binding.dashboardKpiFlags
         ).forEach {
-            it.statValue.setTextColor(primary)
-            it.statLabel.setTextColor(textColor)
+            it.kpiLabel.setTextColor(textColor)
+            it.kpiValue.setTextColor(textColor)
+            it.kpiSub.setTextColor(textColor)
         }
-        binding.dashboardLoading.setIndicatorColor(primary)
+        binding.dashboardLoading.setIndicatorColor(context.getProperPrimaryColor())
     }
 
     private fun currentUser(): ConversaUser? = ConversaUser.fromJson(context.config.conversaUser)
@@ -114,7 +115,9 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         val id = ++requestId
         binding.dashboardStatus.beGone()
         binding.dashboardLoading.beVisible()
-        binding.dashboardAgentsTitle.setText(if (user.isOrganizationWide) R.string.dash_teams else R.string.dash_agents)
+        binding.dashboardAgentsTitle.setText(
+            if (user.isOrganizationWide) R.string.dash_scorecard_team else R.string.dash_scorecard_agent
+        )
         binding.dashboardAgentsEmpty.setText(
             if (user.isOrganizationWide) R.string.dash_no_teams else R.string.dash_no_agents
         )
@@ -135,13 +138,13 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         }
     }
 
-    private fun loadAgents(id: Int, analytics: JSONObject) {
+    private fun loadAgents(id: Int, analytics: org.json.JSONObject) {
         val query = mapOf(
             "filter" to filter, "limit" to AGENT_LIMIT.toString(), "sortBy" to "calls", "sortOrder" to "desc"
         )
         ConversaApi.get(context, "/dashboard/manager/agents", query) { result ->
             if (id == requestId) {
-                result.onSuccess { showData(analytics, it.optJSONArray("agents"), "name", "team", "completedCalls") }
+                result.onSuccess { render(DashboardParser.fromManager(analytics, it.optJSONArray("agents"))) }
                     .onFailure { showError(it) }
             }
         }
@@ -170,52 +173,146 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         val query = mapOf("filter" to filter, "vertical" to user.verticals.first())
         ConversaApi.get(context, "/dashboard/admin/overview", query) { result ->
             if (id == requestId) {
-                result.onSuccess { showData(it, it.optJSONArray("teams"), "team", "leader", "totalCalls") }
-                    .onFailure { showError(it) }
+                result.onSuccess { render(DashboardParser.fromAdmin(it)) }.onFailure { showError(it) }
             }
         }
     }
 
-    private fun showData(
-        analytics: JSONObject,
-        items: JSONArray?,
-        nameKey: String,
-        subKey: String,
-        callsKey: String
-    ) {
+    private fun render(data: DashboardData) {
         binding.dashboardLoading.beGone()
         binding.dashboardStatus.beGone()
-        binding.dashboardStatTotal.statValue.text = analytics.optInt("totalCalls").toString()
-        binding.dashboardStatCompleted.statValue.text = analytics.optInt("completedCalls").toString()
-        binding.dashboardStatFailed.statValue.text = analytics.optInt("failedCallsCount").toString()
-        binding.dashboardStatDuration.statValue.text = formatDuration(analytics.optDouble("avgDuration", 0.0))
-        showRows(items, nameKey, subKey, callsKey)
+        renderKpis(data)
+        renderTrend(data)
+        renderSplit(data)
+        renderRows(data)
         binding.dashboardContent.beVisible()
-        loadedFor = filter
     }
 
-    private fun showRows(agents: JSONArray?, nameKey: String, subKey: String, callsKey: String) {
-        binding.dashboardAgents.removeAllViews()
-        val count = agents?.length() ?: 0
-        binding.dashboardAgentsEmpty.beVisibleIf(count == 0)
+    private fun renderKpis(data: DashboardData) {
+        val green = color(R.color.quality_good)
+        val red = color(R.color.quality_failed)
+        val textColor = context.getProperTextColor()
+        val target = data.target.toInt()
+
+        binding.dashboardKpiCalls.kpiLabel.setText(R.string.dash_calls)
+        binding.dashboardKpiCalls.kpiValue.text = data.totalCalls.toString()
+        binding.dashboardKpiCalls.kpiSub.text = if (data.avgDurationSeconds > 0) {
+            context.getString(R.string.dash_avg_suffix, formatDuration(data.avgDurationSeconds))
+        } else {
+            ""
+        }
+        binding.dashboardKpiCalls.kpiSub.setTextColor(textColor)
+
+        val score = data.avgScore
+        binding.dashboardKpiScore.kpiLabel.setText(R.string.dash_avg_score)
+        binding.dashboardKpiScore.kpiValue.text =
+            if (score == null) "—" else String.format(Locale.getDefault(), "%.0f%%", score)
+        val met = score != null && score >= data.target
+        binding.dashboardKpiScore.kpiSub.text = when {
+            score == null -> ""
+            met -> context.getString(R.string.dash_target_met, target)
+            else -> context.getString(R.string.dash_target_missed, target)
+        }
+        binding.dashboardKpiScore.kpiSub.setTextColor(if (met) green else red)
+
+        binding.dashboardKpiFailed.kpiLabel.setText(R.string.dash_failed_calls)
+        binding.dashboardKpiFailed.kpiValue.text = data.failedCalls.toString()
+        binding.dashboardKpiFailed.kpiSub.setText(
+            if (data.failedCalls > 0) R.string.dash_needs_attention else R.string.dash_all_clear
+        )
+        binding.dashboardKpiFailed.kpiSub.setTextColor(if (data.failedCalls > 0) red else green)
+
+        binding.dashboardKpiFlags.kpiLabel.setText(R.string.dash_flags)
+        binding.dashboardKpiFlags.kpiValue.text = data.flags.toString()
+        binding.dashboardKpiFlags.kpiSub.text = if (data.flags > 0) {
+            context.getString(R.string.dash_flags_rate, data.flagRate)
+        } else {
+            context.getString(R.string.dash_none)
+        }
+        binding.dashboardKpiFlags.kpiSub.setTextColor(if (data.flags > 0) red else textColor)
+    }
+
+    private fun renderTrend(data: DashboardData) {
+        binding.dashboardTrendCard.beVisibleIf(data.trend.isNotEmpty())
+        val hasScores = data.trend.any { it.score != null }
+        val primary = context.getProperPrimaryColor()
+        binding.dashboardTrendChart.setData(data.trend, if (hasScores) data.target else 0.0, primary)
+        val legend = SpannableStringBuilder()
+        if (hasScores) {
+            appendLegend(legend, primary, context.getString(R.string.dash_legend_score))
+        }
+        appendLegend(legend, color(R.color.chart_bar), context.getString(R.string.dash_legend_calls))
+        if (hasScores) {
+            val targetLabel = context.getString(R.string.dash_legend_target, data.target.toInt())
+            appendLegend(legend, color(R.color.quality_good), targetLabel)
+        }
+        binding.dashboardTrendLegend.text = legend
+    }
+
+    private fun appendLegend(builder: SpannableStringBuilder, color: Int, label: String) {
+        val start = builder.length
+        builder.append("●")
+        builder.setSpan(ForegroundColorSpan(color), start, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        builder.append(" ").append(label).append("    ")
+    }
+
+    private fun renderSplit(data: DashboardData) {
+        val segments = if (data.hasQuality) {
+            listOf(
+                Triple(R.string.dash_good, data.good, R.color.quality_good),
+                Triple(R.string.dash_coaching, data.bad, R.color.quality_coaching),
+                Triple(R.string.dash_failed, data.failedCalls, R.color.quality_failed)
+            )
+        } else {
+            listOf(
+                Triple(R.string.dash_completed, data.completedCalls, R.color.quality_good),
+                Triple(R.string.dash_failed, data.failedCalls, R.color.quality_failed)
+            )
+        }
+        val total = segments.sumOf { it.second }
+        binding.dashboardDonut.setSegments(segments.map { it.second to color(it.third) })
+        binding.dashboardDonutTotal.text = total.toString()
+        binding.dashboardLegend.removeAllViews()
         val inflater = LayoutInflater.from(context)
         val textColor = context.getProperTextColor()
-        for (index in 0 until count) {
-            val agent = agents?.optJSONObject(index) ?: continue
+        for ((labelRes, count, colorRes) in segments) {
+            val row = ItemLegendBinding.inflate(inflater, binding.dashboardLegend, false)
+            val percent = if (total > 0) Math.round(count * PERCENT / total.toFloat()) else 0
+            row.legendLabel.setText(labelRes)
+            row.legendValue.text = "$count ($percent%)"
+            row.legendDot.backgroundTintList = ColorStateList.valueOf(color(colorRes))
+            row.legendLabel.setTextColor(textColor)
+            row.legendValue.setTextColor(textColor)
+            binding.dashboardLegend.addView(row.root)
+        }
+    }
+
+    private fun renderRows(data: DashboardData) {
+        binding.dashboardAgents.removeAllViews()
+        binding.dashboardAgentsEmpty.beVisibleIf(data.rows.isEmpty())
+        val inflater = LayoutInflater.from(context)
+        val textColor = context.getProperTextColor()
+        for (item in data.rows) {
             val row = ItemDashboardAgentBinding.inflate(inflater, binding.dashboardAgents, false)
-            row.agentName.text = agent.stringOrEmpty(nameKey)
-            row.agentTeam.text = agent.stringOrEmpty(subKey)
-            row.agentCalls.text = context.getString(R.string.dash_agent_calls, agent.optInt(callsKey))
-            val score = agent.optDouble("avgScore", 0.0)
-            row.agentScore.text = if (score > 0) {
-                context.getString(R.string.dash_agent_score, String.format(Locale.getDefault(), "%.0f", score))
+            row.agentName.text = item.name
+            row.agentTeam.text = item.sub
+            row.agentCalls.text = context.getString(R.string.dash_agent_calls, item.calls)
+            listOf(row.agentName, row.agentTeam, row.agentCalls).forEach { it.setTextColor(textColor) }
+            val score = item.score
+            if (score == null) {
+                row.agentScore.text = ""
             } else {
-                ""
+                row.agentScore.text = context.getString(
+                    R.string.dash_agent_score, String.format(Locale.getDefault(), "%.0f", score)
+                )
+                val scoreColor = if (score >= data.target) R.color.quality_good else R.color.quality_coaching
+                row.agentScore.setTextColor(color(scoreColor))
             }
-            listOf(row.agentName, row.agentTeam, row.agentCalls, row.agentScore).forEach { it.setTextColor(textColor) }
             binding.dashboardAgents.addView(row.root)
         }
     }
+
+    private fun color(colorRes: Int) = ContextCompat.getColor(context, colorRes)
 
     private fun showError(error: Throwable) {
         binding.dashboardLoading.beGone()
@@ -256,5 +353,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         private const val SESSION_EXPIRED = "SESSION_EXPIRED"
         private const val AGENT_LIMIT = 10
         private const val SECONDS_PER_MINUTE = 60
+        private const val PERCENT = 100
     }
 }

@@ -12,4 +12,8 @@
     <color name="card_background">#FFFFFFFF</color>
     <color name="card_stroke">#FFE5E7EB</color>
     <color name="card_divider">#FFEEF0F4</color>
+    <color name="quality_good">#FF16A34A</color>
+    <color name="quality_coaching">#FFF59E0B</color>
+    <color name="quality_failed">#FFDC2626</color>
+    <color name="chart_bar">#FFCBD5E1</color>
 </resources>
