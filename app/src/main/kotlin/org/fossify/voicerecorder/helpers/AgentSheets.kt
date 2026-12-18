@@ -23,7 +23,6 @@ import java.util.Locale
  */
 @Suppress("TooManyFunctions")
 object AgentSheets {
-    private const val RECENT_CALLS = 20
     private const val MAX_HIGHLIGHTS = 6
     private const val DASH = "—"
 
@@ -49,7 +48,10 @@ object AgentSheets {
         if (agentId == null) {
             showStatus(binding, context.getString(R.string.sheet_no_calls))
         } else {
-            loadAgentCalls(context, binding, agentId, rows, player)
+            val paging = AgentCallsPage(context, binding, agentId, rows, player)
+            binding.sheetAgentPrev.setOnClickListener { paging.previous() }
+            binding.sheetAgentNext.setOnClickListener { paging.next() }
+            paging.load(1)
         }
     }
 
@@ -69,41 +71,6 @@ object AgentSheets {
         binding.sheetKpiFlagsValue.text = row.flags?.toString() ?: DASH
         if ((row.flags ?: 0) > 0) {
             binding.sheetKpiFlagsValue.setTextColor(ContextCompat.getColor(context, R.color.quality_failed))
-        }
-    }
-
-    private fun loadAgentCalls(
-        context: Context,
-        binding: SheetAgentBinding,
-        agentId: Long,
-        rows: HashMap<Long, ItemCallBinding>,
-        player: CallAudioPlayer
-    ) {
-        val query = mapOf(
-            "agentId" to agentId.toString(), "showAll" to "true", "status" to "ALL",
-            "limit" to RECENT_CALLS.toString(), "sortKey" to "date", "sortDirection" to "desc"
-        )
-        ConversaApi.get(context, "/calls", query) { result ->
-            binding.sheetAgentLoading.beGone()
-            result.onSuccess { data ->
-                val calls = data.optJSONArray("calls")
-                if ((calls?.length() ?: 0) == 0) {
-                    showStatus(binding, context.getString(R.string.sheet_no_calls))
-                    return@onSuccess
-                }
-
-                val inflater = LayoutInflater.from(context)
-                forEach(calls) { call ->
-                    val id = call.optLong("id")
-                    val item = ItemCallBinding.inflate(inflater, binding.sheetAgentCalls, false)
-                    CallRows.bind(context, item, call)
-                    item.callPlay.setOnClickListener { player.toggle(id) }
-                    item.root.setOnClickListener { showCall(context, id) }
-                    rows[id] = item
-                    binding.sheetAgentCalls.addView(item.root)
-                }
-                binding.sheetAgentCalls.beVisible()
-            }.onFailure { showStatus(binding, it.message ?: context.getString(R.string.conversa_error_generic)) }
         }
     }
 
@@ -221,3 +188,93 @@ object AgentSheets {
         name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
             .joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
 }
+
+/** One agent's calls in the agent sheet, seven at a time, newest first. */
+private class AgentCallsPage(
+    private val context: Context,
+    private val binding: SheetAgentBinding,
+    private val agentId: Long,
+    private val rows: HashMap<Long, ItemCallBinding>,
+    private val player: CallAudioPlayer
+) {
+    private var page = 0
+    private var totalPages = 0
+    private var request = 0
+
+    fun previous() {
+        if (page > 1) load(page - 1)
+    }
+
+    fun next() {
+        if (page < totalPages) load(page + 1)
+    }
+
+    fun load(next: Int) {
+        val current = ++request
+        player.stop()
+        rows.clear()
+        binding.sheetAgentCalls.removeAllViews()
+        binding.sheetAgentCalls.beGone()
+        binding.sheetAgentStatus.beGone()
+        binding.sheetAgentLoading.beVisible()
+        val query = mapOf(
+            "agentId" to agentId.toString(), "showAll" to "true", "status" to "ALL",
+            "page" to next.toString(), "limit" to SHEET_PAGE_SIZE.toString(),
+            "sortKey" to "date", "sortDirection" to "desc"
+        )
+        ConversaApi.get(context, "/calls", query) { result ->
+            if (current != request) {
+                return@get
+            }
+
+            binding.sheetAgentLoading.beGone()
+            result.onSuccess { show(next, it) }.onFailure {
+                binding.sheetAgentStatus.text = it.message ?: context.getString(R.string.conversa_error_generic)
+                binding.sheetAgentStatus.beVisible()
+            }
+        }
+    }
+
+    private fun show(loadedPage: Int, data: JSONObject) {
+        page = loadedPage
+        val pagination = data.optJSONObject("pagination")
+        totalPages = pagination?.optInt("totalPages") ?: 0
+        val calls = data.optJSONArray("calls")
+        val inflater = LayoutInflater.from(context)
+        for (index in 0 until (calls?.length() ?: 0)) {
+            val call = calls?.optJSONObject(index) ?: continue
+            val id = call.optLong("id")
+            val item = ItemCallBinding.inflate(inflater, binding.sheetAgentCalls, false)
+            CallRows.bind(context, item, call)
+            item.callPlay.setOnClickListener { player.toggle(id) }
+            item.root.setOnClickListener { AgentSheets.showCall(context, id) }
+            rows[id] = item
+            binding.sheetAgentCalls.addView(item.root)
+        }
+
+        binding.sheetAgentCalls.beVisibleIf(rows.isNotEmpty())
+        if (rows.isEmpty()) {
+            binding.sheetAgentStatus.setText(R.string.sheet_no_calls)
+            binding.sheetAgentStatus.beVisible()
+        }
+        showPager(pagination?.optInt("total") ?: 0)
+    }
+
+    private fun showPager(total: Int) {
+        binding.sheetAgentPager.beVisibleIf(rows.isNotEmpty())
+        val first = (page - 1) * SHEET_PAGE_SIZE + 1
+        val last = (first + rows.size - 1).coerceAtLeast(first)
+        binding.sheetAgentPageRange.text = context.getString(R.string.lib_page_range, first, last, total)
+        binding.sheetAgentPage.text = context.getString(R.string.lib_page, page, totalPages.coerceAtLeast(1))
+        val primary = ContextCompat.getColor(context, R.color.color_primary)
+        val arrows = listOf(binding.sheetAgentPrev to (page > 1), binding.sheetAgentNext to (page < totalPages))
+        arrows.forEach { (arrow, enabled) ->
+            arrow.setColorFilter(primary)
+            arrow.isEnabled = enabled
+            arrow.alpha = if (enabled) 1f else SHEET_DISABLED_ALPHA
+        }
+    }
+}
+
+private const val SHEET_PAGE_SIZE = 7
+private const val SHEET_DISABLED_ALPHA = 0.3f
