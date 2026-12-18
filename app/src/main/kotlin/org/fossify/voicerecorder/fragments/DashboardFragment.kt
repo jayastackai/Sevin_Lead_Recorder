@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import androidx.appcompat.view.ContextThemeWrapper
+import androidx.appcompat.widget.PopupMenu
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import org.fossify.commons.extensions.beGone
@@ -46,17 +48,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        binding.dashboardFilter.check(R.id.dashboard_filter_7)
-        binding.dashboardFilter.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                filter = when (checkedId) {
-                    R.id.dashboard_filter_today -> FILTER_TODAY
-                    R.id.dashboard_filter_30 -> FILTER_LAST30
-                    else -> FILTER_LAST7
-                }
-                load()
-            }
-        }
+        binding.dashboardPeriod.setOnClickListener { showPeriodMenu() }
         binding.dashboardStatus.setOnClickListener { load() }
         setupColors()
         load()
@@ -87,6 +79,27 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
             it.kpiSub.setTextColor(textColor)
         }
         binding.dashboardLoading.setIndicatorColor(context.getProperPrimaryColor())
+    }
+
+    /** The date button opens Today / 7 days / 30 days. Picking one reloads the dashboard. */
+    private fun showPeriodMenu() {
+        PopupMenu(ContextThemeWrapper(context, R.style.AuditAiPopupTheme), binding.dashboardPeriod).apply {
+            inflate(R.menu.menu_dashboard_period)
+            setOnMenuItemClickListener { item ->
+                val (picked, label) = when (item.itemId) {
+                    R.id.period_today -> FILTER_TODAY to R.string.dash_filter_today
+                    R.id.period_30 -> FILTER_LAST30 to R.string.dash_filter_30
+                    else -> FILTER_LAST7 to R.string.dash_filter_7
+                }
+                binding.dashboardPeriod.setText(label)
+                if (picked != filter) {
+                    filter = picked
+                    load()
+                }
+                true
+            }
+            show()
+        }
     }
 
     private fun currentUser(): ConversaUser? = ConversaUser.fromJson(context.config.conversaUser)

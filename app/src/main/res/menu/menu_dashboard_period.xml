@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/period_today"
+        android:title="@string/dash_filter_today" />
+    <item
+        android:id="@+id/period_7"
+        android:title="@string/dash_filter_7" />
+    <item
+        android:id="@+id/period_30"
+        android:title="@string/dash_filter_30" />
+</menu>

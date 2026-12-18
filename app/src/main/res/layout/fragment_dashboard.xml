@@ -53,58 +53,24 @@
                         android:textSize="@dimen/normal_text_size"
                         tools:text="admin · Acme" />
                 </LinearLayout>
-            </LinearLayout>
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/dashboard_filter"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/normal_margin"
-                app:selectionRequired="true"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/dashboard_filter_today"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="36dp"
-                    android:text="@string/dash_filter_today"
-                    android:textColor="@color/toggle_text"
-                    android:textSize="@dimen/normal_text_size"
-                    app:backgroundTint="@color/toggle_bg" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/dashboard_filter_7"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="36dp"
+                <TextView
+                    android:id="@+id/dashboard_period"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="@dimen/medium_margin"
+                    android:background="@drawable/bg_spinner"
+                    android:drawableStart="@drawable/ic_calendar_vector"
+                    android:drawablePadding="@dimen/medium_margin"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/normal_margin"
+                    android:paddingEnd="32dp"
                     android:text="@string/dash_filter_7"
-                    android:textColor="@color/toggle_text"
+                    android:textColor="@color/default_text_color"
                     android:textSize="@dimen/normal_text_size"
-                    app:backgroundTint="@color/toggle_bg" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/dashboard_filter_30"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="36dp"
-                    android:text="@string/dash_filter_30"
-                    android:textColor="@color/toggle_text"
-                    android:textSize="@dimen/normal_text_size"
-                    app:backgroundTint="@color/toggle_bg" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/dashboard_status"
