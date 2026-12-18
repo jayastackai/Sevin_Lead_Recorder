@@ -3,6 +3,7 @@ package org.fossify.voicerecorder.helpers
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
 import android.util.Log
 import org.fossify.voicerecorder.R
 
@@ -79,7 +80,7 @@ class CallAudioPlayer(
     private fun prepare(id: Long, current: Int, rawUrl: String) {
         val url = when {
             rawUrl.isEmpty() -> null
-            rawUrl.startsWith("/") -> WebhookUploader.DEFAULT_ORIGIN + rawUrl
+            rawUrl.startsWith("/") -> ConversaApi.audioUrl(context, rawUrl)
             rawUrl.startsWith("https://", ignoreCase = true) -> rawUrl
             else -> null
         }
@@ -97,7 +98,7 @@ class CallAudioPlayer(
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .build()
             )
-            media.setDataSource(url)
+            media.setDataSource(context, Uri.parse(url), mapOf("ngrok-skip-browser-warning" to "true"))
             media.setOnPreparedListener {
                 if (current == request) {
                     preparingId = NO_CALL

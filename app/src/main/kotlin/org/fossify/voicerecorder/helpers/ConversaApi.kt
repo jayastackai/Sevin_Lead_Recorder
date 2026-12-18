@@ -74,8 +74,7 @@ data class ConversaUser(
  */
 @Suppress("TooManyFunctions")
 object ConversaApi {
-    const val FORGOT_PASSWORD_URL = WebhookUploader.DEFAULT_ORIGIN + "/forgot-password"
-    private const val API = WebhookUploader.DEFAULT_ORIGIN + "/api"
+    private const val NGROK_HEADER = "ngrok-skip-browser-warning"
     private const val ACCESS_COOKIE = "accessToken"
     private const val REFRESH_COOKIE = "refreshToken"
     private const val CSRF_COOKIE = "csrfToken"
@@ -90,6 +89,31 @@ object ConversaApi {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private class Raw(val status: Int, val json: JSONObject?)
+
+    /** The server address, without a trailing slash. */
+    fun origin(context: Context): String = context.config.conversaOrigin.trimEnd('/')
+
+    fun forgotPasswordUrl(context: Context) = origin(context) + "/forgot-password"
+
+    fun audioUrl(context: Context, path: String) = origin(context) + path
+
+    /**
+     * Cleans a server address typed by the user: https only, no path. Returns null when it is not usable. A trailing
+     * "/api" is accepted because that is how the API address is often written.
+     */
+    @Suppress("SwallowedException")
+    fun normalizeOrigin(input: String): String? {
+        val text = input.trim().trimEnd('/').removeSuffix("/api").trimEnd('/')
+        val uri = try {
+            java.net.URI(text)
+        } catch (e: java.net.URISyntaxException) {
+            return null
+        }
+
+        val valid = uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrEmpty() &&
+            uri.rawPath.isNullOrEmpty() && uri.rawQuery == null
+        return text.takeIf { valid }
+    }
 
     /** Signs in and stores the session. The callback runs on the main thread. */
     fun login(
@@ -234,12 +258,14 @@ object ConversaApi {
             fetchCsrf(context)
         }
 
-        val connection = URL(API + path).openConnection() as HttpURLConnection
+        val connection = URL(origin(context) + "/api" + path).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = READ_TIMEOUT_MS
             connection.setRequestProperty("Accept", "application/json")
+            // an ngrok tunnel answers a browser warning page unless this header is present
+            connection.setRequestProperty(NGROK_HEADER, "true")
             cookieHeader(context)?.let { connection.setRequestProperty("Cookie", it) }
             if (!isRead) {
                 cookie(context, CSRF_COOKIE)?.let { connection.setRequestProperty("X-CSRF-Token", it) }

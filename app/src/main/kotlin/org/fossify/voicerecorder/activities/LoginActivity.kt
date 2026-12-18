@@ -20,6 +20,7 @@ import org.fossify.voicerecorder.databinding.ActivityLoginBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.ConversaApi
 import org.fossify.voicerecorder.helpers.ConversaException
+import org.fossify.voicerecorder.helpers.WebhookUploader
 
 /** Signs the user in to the Audit AI platform. The main screen opens only after a successful sign in. */
 class LoginActivity : SimpleActivity() {
@@ -33,6 +34,11 @@ class LoginActivity : SimpleActivity() {
         setupEdgeToEdge(padTopSystem = listOf(binding.loginScroll), padBottomImeAndSystem = listOf(binding.loginScroll))
 
         binding.loginSubmit.setDebouncedClickListener { submit() }
+        binding.loginServer.setText(config.conversaOrigin)
+        binding.loginServerToggle.setOnClickListener { toggleServerField() }
+        if (config.conversaOrigin != WebhookUploader.DEFAULT_ORIGIN) {
+            binding.loginServerLayout.beVisible()
+        }
         binding.loginForgot.setOnClickListener { openForgotPassword() }
         binding.loginPassword.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -51,6 +57,7 @@ class LoginActivity : SimpleActivity() {
         binding.loginSubmit.backgroundTintList = ColorStateList.valueOf(primary)
         binding.loginSubmit.setTextColor(primary.getContrastColor())
         binding.loginForgot.setTextColor(primary)
+        binding.loginServerToggle.setTextColor(primary)
     }
 
     private fun submit() {
@@ -68,12 +75,37 @@ class LoginActivity : SimpleActivity() {
             return
         }
 
+        if (!saveServerAddress()) {
+            return
+        }
+
         hideKeyboard()
         setSigningIn(true)
         ConversaApi.login(this, email, password, binding.loginRemember.isChecked) { result ->
             setSigningIn(false)
             result.onSuccess { openMain() }.onFailure { showError(it) }
         }
+    }
+
+    private fun toggleServerField() {
+        val layout = binding.loginServerLayout
+        if (layout.visibility == android.view.View.VISIBLE) layout.beGone() else layout.beVisible()
+    }
+
+    /** Saves the server address when it is shown. Returns false, with an error on the field, when it is not valid. */
+    private fun saveServerAddress(): Boolean {
+        if (binding.loginServerLayout.visibility != android.view.View.VISIBLE) {
+            return true
+        }
+
+        val origin = ConversaApi.normalizeOrigin(binding.loginServer.value)
+        binding.loginServerLayout.error = if (origin == null) getString(R.string.conversa_server_invalid) else null
+        if (origin != null && origin != config.conversaOrigin) {
+            config.conversaOrigin = origin
+            config.clearSession()
+        }
+
+        return origin != null
     }
 
     private fun setSigningIn(signingIn: Boolean) {
@@ -97,7 +129,7 @@ class LoginActivity : SimpleActivity() {
 
     private fun openForgotPassword() {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, ConversaApi.FORGOT_PASSWORD_URL.toUri()))
+            startActivity(Intent(Intent.ACTION_VIEW, ConversaApi.forgotPasswordUrl(this).toUri()))
         } catch (ignored: ActivityNotFoundException) {
             toast(org.fossify.commons.R.string.no_app_found)
         }

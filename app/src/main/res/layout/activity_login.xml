@@ -139,5 +139,36 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/big_margin"
             android:text="@string/conversa_sign_in" />
+
+        <org.fossify.commons.views.MyTextView
+            android:id="@+id/login_server_toggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/normal_margin"
+            android:background="?attr/selectableItemBackground"
+            android:padding="@dimen/small_margin"
+            android:text="@string/conversa_server_settings"
+            android:textSize="@dimen/normal_text_size" />
+
+        <org.fossify.commons.views.MyTextInputLayout
+            android:id="@+id/login_server_layout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/small_margin"
+            android:hint="@string/conversa_server_address"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/login_server"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="textUri"
+                android:maxLines="1"
+                android:textCursorDrawable="@null"
+                android:textSize="@dimen/normal_text_size" />
+        </org.fossify.commons.views.MyTextInputLayout>
     </LinearLayout>
 </ScrollView>

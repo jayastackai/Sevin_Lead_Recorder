@@ -273,4 +273,7 @@
     <string name="agents_none">No agents found</string>
     <string name="agents_no_calls">No calls for this agent</string>
     <string name="agents_info">%1$s · %2$d calls</string>
+    <string name="conversa_server_settings">Server settings</string>
+    <string name="conversa_server_address">Server address</string>
+    <string name="conversa_server_invalid">Enter a full https address, for example https://example.ngrok-free.dev</string>
 </resources>

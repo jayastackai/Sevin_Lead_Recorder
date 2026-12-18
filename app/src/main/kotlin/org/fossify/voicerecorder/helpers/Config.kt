@@ -109,6 +109,11 @@ class Config(context: Context) : BaseConfig(context) {
             )
         }
 
+    /** The Audit AI server address, for example a local server shared through ngrok. */
+    var conversaOrigin: String
+        get() = prefs.getString(CONVERSA_ORIGIN, WebhookUploader.DEFAULT_ORIGIN)!!
+        set(conversaOrigin) = prefs.edit { putString(CONVERSA_ORIGIN, conversaOrigin) }
+
     /** The signed-in user as JSON, stored encrypted. */
     var conversaUser: String
         get() = SecureStore.decrypt(prefs.getString(CONVERSA_USER_ENCRYPTED, "")!!).orEmpty()
