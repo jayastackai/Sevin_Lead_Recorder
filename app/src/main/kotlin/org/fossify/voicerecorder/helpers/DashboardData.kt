@@ -6,8 +6,8 @@ import org.json.JSONObject
 /** One day of the trend. [score] is null on days without scored calls. */
 data class DayPoint(val date: String, val score: Double?, val calls: Int, val good: Int, val bad: Int)
 
-/** One line of the scorecard: an agent or a team. */
-data class DashRow(val name: String, val sub: String, val calls: Int, val score: Double?)
+/** One line of the scorecard: an agent. [score] and [flags] are null when the platform did not report them. */
+data class DashRow(val name: String, val sub: String, val calls: Int, val score: Double?, val flags: Int?)
 
 /** Everything the dashboard shows, read from the platform's answers. */
 data class DashboardData(
@@ -34,7 +34,7 @@ object DashboardParser {
     /** The admin overview: totals, a daily trend with scores and a list of teams. */
     fun fromAdmin(data: JSONObject): DashboardData {
         val trend = parseTrend(data.optJSONArray("dailyTrend"))
-        val rows = parseRows(data.optJSONArray("teams"), "team", "leader", "totalCalls")
+        val rows = adminAgentRows(data.optJSONArray("teams"))
         return DashboardData(
             totalCalls = data.optInt("totalCalls"),
             completedCalls = data.optInt("completedCalls"),
@@ -49,10 +49,26 @@ object DashboardParser {
         )
     }
 
-    /** The manager's call analytics and agent list. Scores are not part of the call analytics. */
-    fun fromManager(analytics: JSONObject, agents: JSONArray?): DashboardData {
+    /** The admin overview lists the agents of every team. The platform sends no flag count per agent here. */
+    private fun adminAgentRows(teams: JSONArray?): List<DashRow> =
+        objects(teams).flatMap { team ->
+            objects(team.optJSONArray("agents")).map { agent ->
+                DashRow(
+                    name = agent.stringOrEmpty("name"),
+                    sub = team.stringOrEmpty("team"),
+                    calls = agent.optInt("totalCalls"),
+                    score = agent.optDouble("avgScore", 0.0).takeIf { it > 0 },
+                    flags = null
+                )
+            }
+        }.sortedByDescending { it.calls }
+
+    private fun objects(array: JSONArray?): List<JSONObject> =
+        (0 until (array?.length() ?: 0)).mapNotNull { array?.optJSONObject(it) }
+
+    /** The manager's call analytics and agent rows. Scores are not part of the call analytics. */
+    fun fromManager(analytics: JSONObject, rows: List<DashRow>): DashboardData {
         val trend = parseTrend(analytics.optJSONArray("trend"))
-        val rows = parseRows(agents, "name", "team", "completedCalls")
         val scores = rows.mapNotNull { it.score }
         return DashboardData(
             totalCalls = analytics.optInt("totalCalls"),
@@ -79,14 +95,28 @@ object DashboardParser {
         )
     }
 
-    private fun parseRows(array: JSONArray?, nameKey: String, subKey: String, callsKey: String): List<DashRow> =
-        (0 until (array?.length() ?: 0)).mapNotNull { index ->
-            val item = array?.optJSONObject(index) ?: return@mapNotNull null
+    /** Maps agent id to compliance flags from the analytics answer. Empty when the platform sent none. */
+    fun flagsByAgent(analytics: JSONObject?): Map<Int, Int> {
+        val array = analytics?.optJSONArray("agents") ?: return emptyMap()
+        val flags = HashMap<Int, Int>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            val id = item.optInt("agentId", item.optInt("id", -1))
+            if (id >= 0 && item.has("complianceBreaches")) flags[id] = item.optInt("complianceBreaches")
+        }
+        return flags
+    }
+
+    /** One row per agent: name, team, calls, average score and flags. */
+    fun agentRows(agents: JSONArray?, flags: Map<Int, Int>): List<DashRow> =
+        (0 until (agents?.length() ?: 0)).mapNotNull { index ->
+            val item = agents?.optJSONObject(index) ?: return@mapNotNull null
             DashRow(
-                name = item.stringOrEmpty(nameKey),
-                sub = item.stringOrEmpty(subKey),
-                calls = item.optInt(callsKey),
-                score = item.optDouble("avgScore", 0.0).takeIf { it > 0 }
+                name = item.stringOrEmpty("name"),
+                sub = item.stringOrEmpty("team"),
+                calls = item.optInt("totalCalls", item.optInt("completedCalls")),
+                score = item.optDouble("avgScore", 0.0).takeIf { it > 0 },
+                flags = flags[item.optInt("id", item.optInt("agentId", -1))]
             )
         }
 }

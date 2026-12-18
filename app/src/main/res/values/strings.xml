@@ -219,11 +219,8 @@
     <string name="dash_stat_completed">Completed</string>
     <string name="dash_stat_failed">Failed</string>
     <string name="dash_stat_duration">Avg duration</string>
-    <string name="dash_agents">Agents</string>
     <string name="dash_no_agents">No agents with calls in this period</string>
     <string name="dash_not_allowed">The dashboard is for managers. Your role does not have access.</string>
-    <string name="dash_agent_calls">%d calls</string>
-    <string name="dash_agent_score">Score %s</string>
     <string name="lib_title">Call Library</string>
     <string name="lib_total">Total calls</string>
     <string name="lib_unassigned">Unassigned calls</string>
@@ -238,7 +235,6 @@
     <string name="lib_status_failed">Failed</string>
     <string name="lib_status_processing">Processing</string>
     <string name="dash_teams">Teams</string>
-    <string name="dash_no_teams">No teams with calls in this period</string>
     <string name="dash_no_vertical">No call type is set up for your organisation yet.</string>
     <string name="lib_tab_unassigned">Unassigned</string>
     <string name="lib_tab_all">All calls</string>
@@ -266,6 +262,9 @@
     <string name="dash_failed">Failed</string>
     <string name="dash_completed">Completed</string>
     <string name="dash_calls_word">calls</string>
-    <string name="dash_scorecard_team">Team scorecard</string>
-    <string name="dash_scorecard_agent">Agent scorecard</string>
+    <string name="dash_scorecard_agent">Agent Quality Scorecard</string>
+    <string name="dash_col_agent">Agent</string>
+    <string name="dash_col_calls">Calls</string>
+    <string name="dash_col_avg_qa">Avg QA</string>
+    <string name="dash_col_flags">Flags</string>
 </resources>

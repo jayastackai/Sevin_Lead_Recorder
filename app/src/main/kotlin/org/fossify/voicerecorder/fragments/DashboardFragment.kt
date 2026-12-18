@@ -29,6 +29,7 @@ import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.ConversaApi
 import org.fossify.voicerecorder.helpers.ConversaException
 import org.fossify.voicerecorder.helpers.ConversaUser
+import org.fossify.voicerecorder.helpers.DashRow
 import org.fossify.voicerecorder.helpers.DashboardData
 import org.fossify.voicerecorder.helpers.DashboardParser
 import java.util.Locale
@@ -126,12 +127,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         val id = ++requestId
         binding.dashboardStatus.beGone()
         binding.dashboardLoading.beVisible()
-        binding.dashboardAgentsTitle.setText(
-            if (user.isOrganizationWide) R.string.dash_scorecard_team else R.string.dash_scorecard_agent
-        )
-        binding.dashboardAgentsEmpty.setText(
-            if (user.isOrganizationWide) R.string.dash_no_teams else R.string.dash_no_agents
-        )
         if (user.isOrganizationWide) {
             loadOrganization(id, user)
         } else {
@@ -144,19 +139,34 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
             context, "/dashboard/manager/analytics", mapOf("filter" to filter, "view" to "calls")
         ) { result ->
             if (id == requestId) {
-                result.onSuccess { loadAgents(id, it) }.onFailure { showError(it) }
+                result.onSuccess { analytics ->
+                    loadAgentRows(id) { rows -> render(DashboardParser.fromManager(analytics, rows)) }
+                }.onFailure { showError(it) }
             }
         }
     }
 
-    private fun loadAgents(id: Int, analytics: org.json.JSONObject) {
-        val query = mapOf(
+    /**
+     * Loads the agents (name, team, calls, average score) and the compliance flags per agent, then hands
+     * the merged rows to [onRows]. Flags that cannot be loaded show as a dash instead of a false zero.
+     */
+    private fun loadAgentRows(id: Int, onRows: (List<DashRow>) -> Unit) {
+        val agentQuery = mapOf(
             "filter" to filter, "limit" to AGENT_LIMIT.toString(), "sortBy" to "calls", "sortOrder" to "desc"
         )
-        ConversaApi.get(context, "/dashboard/manager/agents", query) { result ->
-            if (id == requestId) {
-                result.onSuccess { render(DashboardParser.fromManager(analytics, it.optJSONArray("agents"))) }
-                    .onFailure { showError(it) }
+        ConversaApi.get(context, "/dashboard/manager/agents", agentQuery) { agentsResult ->
+            if (id != requestId) {
+                return@get
+            }
+
+            agentsResult.onFailure { showError(it) }
+            val agents = agentsResult.getOrNull() ?: return@get
+            val flagsQuery = mapOf("filter" to filter, "view" to "team-leaders")
+            ConversaApi.get(context, "/dashboard/manager/analytics", flagsQuery) { flagsResult ->
+                if (id == requestId) {
+                    val flags = DashboardParser.flagsByAgent(flagsResult.getOrNull())
+                    onRows(DashboardParser.agentRows(agents.optJSONArray("agents"), flags))
+                }
             }
         }
     }
@@ -305,23 +315,23 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         val textColor = context.getProperTextColor()
         for (item in data.rows) {
             val row = ItemDashboardAgentBinding.inflate(inflater, binding.dashboardAgents, false)
+            row.agentAvatar.text = initials(item.name)
             row.agentName.text = item.name
             row.agentTeam.text = item.sub
-            row.agentCalls.text = context.getString(R.string.dash_agent_calls, item.calls)
-            listOf(row.agentName, row.agentTeam, row.agentCalls).forEach { it.setTextColor(textColor) }
-            val score = item.score
-            if (score == null) {
-                row.agentScore.text = ""
-            } else {
-                row.agentScore.text = context.getString(
-                    R.string.dash_agent_score, String.format(Locale.getDefault(), "%.0f", score)
-                )
-                val scoreColor = if (score >= data.target) R.color.quality_good else R.color.quality_coaching
-                row.agentScore.setTextColor(color(scoreColor))
-            }
+            row.agentCalls.text = item.calls.toString()
+            row.agentScore.text = item.score?.let { String.format(Locale.getDefault(), "%.0f%%", it) } ?: DASH
+            val flags = item.flags
+            row.agentFlags.text = flags?.toString() ?: DASH
+            listOf(row.agentAvatar, row.agentName, row.agentTeam, row.agentCalls, row.agentScore)
+                .forEach { it.setTextColor(textColor) }
+            row.agentFlags.setTextColor(if (flags != null && flags > 0) color(R.color.quality_failed) else textColor)
             binding.dashboardAgents.addView(row.root)
         }
     }
+
+    private fun initials(name: String): String =
+        name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
+            .joinToString("") { it.first().uppercase() }
 
     private fun color(colorRes: Int) = ContextCompat.getColor(context, colorRes)
 
@@ -365,5 +375,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         private const val AGENT_LIMIT = 10
         private const val SECONDS_PER_MINUTE = 60
         private const val PERCENT = 100
+        private const val DASH = "—"
     }
 }

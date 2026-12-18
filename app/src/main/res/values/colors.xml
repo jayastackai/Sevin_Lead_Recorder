@@ -15,5 +15,6 @@
     <color name="quality_good">#FF16A34A</color>
     <color name="quality_coaching">#FFF59E0B</color>
     <color name="quality_failed">#FFDC2626</color>
+    <color name="avatar_background">#FFE8ECF3</color>
     <color name="chart_bar">#FFCBD5E1</color>
 </resources>
