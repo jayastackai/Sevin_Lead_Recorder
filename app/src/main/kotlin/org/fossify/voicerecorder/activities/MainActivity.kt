@@ -9,6 +9,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.appcompat.view.ContextThemeWrapper
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -342,7 +343,7 @@ class MainActivity : SimpleActivity() {
 
     /** The three-dot menu: Folder, CRM connect, Settings, About and Sign out. */
     private fun showMoreMenu(anchor: View) {
-        PopupMenu(this, anchor).apply {
+        PopupMenu(ContextThemeWrapper(this, R.style.AuditAiPopupTheme), anchor).apply {
             inflate(R.menu.menu_main_more)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {

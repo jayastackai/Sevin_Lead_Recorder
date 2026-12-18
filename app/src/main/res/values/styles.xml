@@ -11,4 +11,17 @@
         <item name="android:windowNoDisplay">true</item>
     </style>
 
+    <!-- Light three-dot menu on the main screen -->
+    <style name="AuditAiPopupTheme" parent="ThemeOverlay.Material3.Light">
+        <item name="colorSurface">@color/card_background</item>
+        <item name="android:textColorPrimary">@color/default_text_color</item>
+        <item name="android:textColorSecondary">@color/default_text_color</item>
+        <item name="popupMenuStyle">@style/AuditAiPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/AuditAiPopupMenu</item>
+    </style>
+
+    <style name="AuditAiPopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_popup_menu</item>
+    </style>
+
 </resources>
