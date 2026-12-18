@@ -74,6 +74,8 @@ data class ConversaUser(
  */
 @Suppress("TooManyFunctions")
 object ConversaApi {
+    /** The Audit AI server the app signs in to unless another address is saved in the login screen. */
+    const val DEFAULT_ORIGIN = "https://food-number-renewal.ngrok-free.dev"
     private const val NGROK_HEADER = "ngrok-skip-browser-warning"
     private const val ACCESS_COOKIE = "accessToken"
     private const val REFRESH_COOKIE = "refreshToken"

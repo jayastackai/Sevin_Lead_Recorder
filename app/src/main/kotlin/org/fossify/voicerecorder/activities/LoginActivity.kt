@@ -20,7 +20,6 @@ import org.fossify.voicerecorder.databinding.ActivityLoginBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.ConversaApi
 import org.fossify.voicerecorder.helpers.ConversaException
-import org.fossify.voicerecorder.helpers.WebhookUploader
 
 /** Signs the user in to the Audit AI platform. The main screen opens only after a successful sign in. */
 class LoginActivity : SimpleActivity() {
@@ -36,7 +35,7 @@ class LoginActivity : SimpleActivity() {
         binding.loginSubmit.setDebouncedClickListener { submit() }
         binding.loginServer.setText(config.conversaOrigin)
         binding.loginServerToggle.setOnClickListener { toggleServerField() }
-        if (config.conversaOrigin != WebhookUploader.DEFAULT_ORIGIN) {
+        if (config.conversaOrigin != ConversaApi.DEFAULT_ORIGIN) {
             binding.loginServerLayout.beVisible()
         }
         binding.loginForgot.setOnClickListener { openForgotPassword() }
