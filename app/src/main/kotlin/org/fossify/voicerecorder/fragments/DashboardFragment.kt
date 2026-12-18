@@ -27,6 +27,8 @@ import org.fossify.voicerecorder.helpers.ConversaUser
 import org.fossify.voicerecorder.helpers.DashRow
 import org.fossify.voicerecorder.helpers.DashboardData
 import org.fossify.voicerecorder.helpers.DashboardParser
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 
 /**
@@ -139,12 +141,33 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         }
     }
 
-    /** An agent sees only their own numbers. */
+    /** An agent sees only their own numbers, worked out from their own calls. */
     private fun loadAgent(id: Int) {
-        ConversaApi.get(context, "/dashboard/agent", mapOf("filter" to filter, "view" to "overview")) { result ->
+        fetchAgentCalls(filter) { result ->
             if (id == requestId) {
-                result.onSuccess { render(DashboardParser.fromAgent(it)) }.onFailure { showError(it) }
+                result.onSuccess { render(it) }.onFailure { showError(it) }
             }
+        }
+    }
+
+    private fun fetchAgentCalls(period: String, callback: (Result<DashboardData>) -> Unit) {
+        val today = LocalDate.now(ZoneOffset.UTC)
+        val start = today.minusDays(
+            when (period) {
+                FILTER_TODAY -> 0L
+                FILTER_LAST30 -> LAST30_BACK
+                else -> LAST7_BACK
+            }
+        )
+        val query = mapOf(
+            "page" to "1",
+            "limit" to AGENT_CALL_LIMIT.toString(),
+            "filter" to "custom",
+            "startDate" to start.toString(),
+            "endDate" to today.toString()
+        )
+        ConversaApi.get(context, "/calls/my-calls", query) { result ->
+            callback(result.map { DashboardParser.fromAgentCalls(it.optJSONArray("calls"), start, today) })
         }
     }
 
@@ -281,7 +304,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
             if (id == requestId) {
                 result.onSuccess { json ->
                     val trend = when {
-                        user.isAgent -> DashboardParser.fromAgent(json).trend
                         user.isOrganizationWide -> DashboardParser.fromAdmin(json).trend
                         else -> DashboardParser.fromManager(json, emptyList()).trend
                     }
@@ -291,8 +313,11 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         }
 
         if (user.isAgent) {
-            val query = mapOf("filter" to FILTER_LAST7, "view" to "overview")
-            ConversaApi.get(context, "/dashboard/agent", query, onResult)
+            fetchAgentCalls(FILTER_LAST7) { result ->
+                if (id == requestId) {
+                    result.onSuccess { showVolume(it.trend) }.onFailure { binding.dashboardTrendCard.beGone() }
+                }
+            }
         } else if (user.isOrganizationWide) {
             val vertical = user.verticals.firstOrNull() ?: return
             val query = mapOf("filter" to FILTER_LAST7, "vertical" to vertical)
@@ -400,6 +425,9 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         private const val FILTER_LAST7 = "last7"
         private const val FILTER_LAST30 = "last30"
         private const val VOLUME_DAYS = 5
+        private const val LAST7_BACK = 6L
+        private const val LAST30_BACK = 29L
+        private const val AGENT_CALL_LIMIT = 1000
         private const val SESSION_EXPIRED = "SESSION_EXPIRED"
         private const val AGENT_LIMIT = 10
         private const val SECONDS_PER_MINUTE = 60

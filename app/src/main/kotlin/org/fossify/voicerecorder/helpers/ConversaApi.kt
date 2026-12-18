@@ -27,8 +27,12 @@ data class ConversaUser(
     val email: String,
     val role: String,
     val organization: String,
-    val verticals: List<String> = emptyList()
+    val verticals: List<String> = emptyList(),
+    val teamVertical: String = ""
 ) {
+    /** The call type of the user's own team, or else the organisation's first one. */
+    val callType get() = teamVertical.ifEmpty { verticals.firstOrNull().orEmpty() }
+
     val canSeeManagerDashboard get() = role.uppercase() in MANAGER_ROLES
 
     /** Agents see only their own dashboard and their own calls. */
@@ -44,6 +48,7 @@ data class ConversaUser(
         .put("role", role)
         .put("organization", organization)
         .put("verticals", JSONArray(verticals))
+        .put("teamVertical", teamVertical)
         .toString()
 
     companion object {
@@ -62,7 +67,8 @@ data class ConversaUser(
                 json.optString("email"),
                 json.optString("role"),
                 json.optString("organization"),
-                parseVerticals(json.optJSONArray("verticals"))
+                parseVerticals(json.optJSONArray("verticals")),
+                json.optString("teamVertical")
             )
         } catch (e: JSONException) {
             null
@@ -147,7 +153,8 @@ object ConversaApi {
                 email = json.optString("email"),
                 role = json.optString("role"),
                 organization = json.optJSONObject("client")?.optString("name").orEmpty(),
-                verticals = ConversaUser.parseVerticals(json.optJSONObject("client")?.optJSONArray("verticals"))
+                verticals = ConversaUser.parseVerticals(json.optJSONObject("client")?.optJSONArray("verticals")),
+                teamVertical = json.optJSONObject("team")?.stringOrEmpty("vertical").orEmpty()
             )
             appContext.config.conversaUser = user.toJson()
             user
@@ -170,7 +177,9 @@ object ConversaApi {
             callback(
                 result.map { data ->
                     val verticals = ConversaUser.parseVerticals(data.optJSONObject("client")?.optJSONArray("verticals"))
-                    user.copy(verticals = verticals).also { context.config.conversaUser = it.toJson() }
+                    val teamVertical = data.optJSONObject("team")?.stringOrEmpty("vertical").orEmpty()
+                    user.copy(verticals = verticals, teamVertical = teamVertical)
+                        .also { context.config.conversaUser = it.toJson() }
                 }
             )
         }
@@ -300,6 +309,8 @@ object ConversaApi {
     private fun errorFor(context: Context, raw: Raw): ConversaException {
         val code = raw.json?.optString("code").orEmpty()
         val serverMessage = raw.json?.optString("message").orEmpty()
+        // status and error code only: never the body, cookies or tokens
+        android.util.Log.w("ConversaApi", "Request failed: HTTP ${raw.status} ${code.ifEmpty { "-" }}")
         val message = when {
             raw.status == HTTP_TOO_MANY -> context.getString(R.string.conversa_error_rate_limited)
             raw.status >= HTTP_SERVER_ERROR || serverMessage.isEmpty() ->

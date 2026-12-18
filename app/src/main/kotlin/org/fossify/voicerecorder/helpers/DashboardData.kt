@@ -1,6 +1,7 @@
 package org.fossify.voicerecorder.helpers
 
 import org.json.JSONArray
+import java.time.LocalDate
 import org.json.JSONObject
 
 /** One day of the trend. [score] is null on days without scored calls. */
@@ -31,6 +32,48 @@ data class DashboardData(
 object DashboardParser {
     private const val DEFAULT_TARGET = 40.0
     private const val DATE_KEY_LENGTH = 10
+    private const val PERCENT = 100
+
+    /**
+     * The agent's dashboard worked out from the agent's own calls between [start] and [end]. The platform's agent
+     * dashboard needs the organisation's agent goal settings, which may not be set up, so the app counts itself.
+     * A call is good at [DEFAULT_TARGET]% or more and needs coaching below it.
+     */
+    fun fromAgentCalls(calls: JSONArray?, start: LocalDate, end: LocalDate): DashboardData {
+        val items = (0 until (calls?.length() ?: 0)).mapNotNull { calls?.optJSONObject(it) }
+        val completed = items.filter { it.stringOrEmpty("status").equals("COMPLETED", ignoreCase = true) }
+        val failed = items.count { it.stringOrEmpty("status").equals("FAILED", ignoreCase = true) }
+        val scores = items.mapNotNull { scoreOf(it) }
+        val durations = completed.map { it.optInt("durationSeconds") }.filter { it > 0 }
+        val flags = items.count { it.stringOrEmpty("compliance").equals("flagged", ignoreCase = true) }
+        val byDay = items.groupBy { it.stringOrEmpty("date").take(DATE_KEY_LENGTH) }
+        val trend = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(end) }.map { day ->
+            val dayCalls = byDay[day.toString()].orEmpty()
+            val dayScores = dayCalls.mapNotNull { scoreOf(it) }
+            DayPoint(
+                date = day.toString(),
+                score = if (dayScores.isEmpty()) null else dayScores.average(),
+                calls = dayCalls.size,
+                good = dayScores.count { it >= DEFAULT_TARGET },
+                bad = dayScores.count { it < DEFAULT_TARGET }
+            )
+        }.toList()
+        return DashboardData(
+            totalCalls = items.size,
+            completedCalls = completed.size,
+            failedCalls = failed,
+            avgScore = if (scores.isEmpty()) null else scores.average(),
+            avgDurationSeconds = if (durations.isEmpty()) 0.0 else durations.average(),
+            flags = flags,
+            flagRate = if (completed.isEmpty()) 0 else flags * PERCENT / completed.size,
+            target = DEFAULT_TARGET,
+            trend = trend,
+            rows = emptyList()
+        )
+    }
+
+    private fun scoreOf(call: JSONObject): Double? =
+        if (call.isNull("score")) null else call.optDouble("score", 0.0).takeIf { it > 0 }
 
     /** The agent's own dashboard: totals in "computed" and one row per day in "charts.daily". */
     fun fromAgent(data: JSONObject): DashboardData {
