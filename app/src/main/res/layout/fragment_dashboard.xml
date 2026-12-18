@@ -232,20 +232,11 @@
                         android:text="@string/dash_trend_sub"
                         android:textSize="@dimen/smaller_text_size" />
 
-                    <org.fossify.voicerecorder.views.TrendChartView
+                    <org.fossify.voicerecorder.views.VolumeChartView
                         android:id="@+id/dashboard_trend_chart"
                         android:layout_width="match_parent"
-                        android:layout_height="170dp"
+                        android:layout_height="150dp"
                         android:layout_marginTop="@dimen/normal_margin" />
-
-                    <org.fossify.commons.views.MyTextView
-                        android:id="@+id/dashboard_trend_legend"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/medium_margin"
-                        android:alpha="0.7"
-                        android:textSize="@dimen/smaller_text_size"
-                        tools:text="● Score   ● Calls   - - Target 40%" />
                 </LinearLayout>
 
                 <LinearLayout

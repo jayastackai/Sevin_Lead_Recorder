@@ -250,11 +250,8 @@
     <string name="dash_all_clear">all clear</string>
     <string name="dash_flags_rate">%d%% of calls</string>
     <string name="dash_none">none</string>
-    <string name="dash_trend_title">Score and call volume trend</string>
-    <string name="dash_trend_sub">Average score and calls per day in the selected period</string>
-    <string name="dash_legend_score">Score</string>
-    <string name="dash_legend_calls">Calls</string>
-    <string name="dash_legend_target">Target %d%%</string>
+    <string name="dash_trend_title">Call volume</string>
+    <string name="dash_trend_sub">Calls per day, last 5 days</string>
     <string name="dash_split_title">Call quality split</string>
     <string name="dash_split_sub">Outcomes in the selected period</string>
     <string name="dash_good">Good</string>

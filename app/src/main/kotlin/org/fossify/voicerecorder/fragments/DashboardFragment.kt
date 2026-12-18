@@ -3,9 +3,6 @@ package org.fossify.voicerecorder.fragments
 import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import androidx.annotation.StringRes
@@ -90,7 +87,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         val textColor = context.getProperTextColor()
         listOf(
             binding.dashboardHello, binding.dashboardRole, binding.dashboardStatus, binding.dashboardTrendTitle,
-            binding.dashboardTrendSub, binding.dashboardTrendLegend, binding.dashboardSplitTitle,
+            binding.dashboardTrendSub, binding.dashboardSplitTitle,
             binding.dashboardSplitSub, binding.dashboardDonutTotal, binding.dashboardDonutLabel,
             binding.dashboardAgentsTitle, binding.dashboardAgentsEmpty, binding.dashboardSignOut
         ).forEach { it.setTextColor(textColor) }
@@ -253,28 +250,42 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         binding.dashboardKpiFlags.kpiSub.setTextColor(if (data.flags > 0) red else textColor)
     }
 
+    /** The call volume chart always covers the last 5 days, whichever period is selected. */
     private fun renderTrend(data: DashboardData) {
-        binding.dashboardTrendCard.beVisibleIf(data.trend.isNotEmpty())
-        val hasScores = data.trend.any { it.score != null }
-        val primary = context.getProperPrimaryColor()
-        binding.dashboardTrendChart.setData(data.trend, if (hasScores) data.target else 0.0, primary)
-        val legend = SpannableStringBuilder()
-        if (hasScores) {
-            appendLegend(legend, primary, context.getString(R.string.dash_legend_score))
+        if (filter == FILTER_LAST7) {
+            showVolume(data.trend)
+            return
         }
-        appendLegend(legend, color(R.color.chart_bar), context.getString(R.string.dash_legend_calls))
-        if (hasScores) {
-            val targetLabel = context.getString(R.string.dash_legend_target, data.target.toInt())
-            appendLegend(legend, color(R.color.quality_good), targetLabel)
+
+        val id = requestId
+        val user = currentUser() ?: return
+        val onResult: (Result<org.json.JSONObject>) -> Unit = { result ->
+            if (id == requestId) {
+                result.onSuccess { json ->
+                    val trend = if (user.isOrganizationWide) {
+                        DashboardParser.fromAdmin(json).trend
+                    } else {
+                        DashboardParser.fromManager(json, emptyList()).trend
+                    }
+                    showVolume(trend)
+                }.onFailure { binding.dashboardTrendCard.beGone() }
+            }
         }
-        binding.dashboardTrendLegend.text = legend
+
+        if (user.isOrganizationWide) {
+            val vertical = user.verticals.firstOrNull() ?: return
+            val query = mapOf("filter" to FILTER_LAST7, "vertical" to vertical)
+            ConversaApi.get(context, "/dashboard/admin/overview", query, onResult)
+        } else {
+            val query = mapOf("filter" to FILTER_LAST7, "view" to "calls")
+            ConversaApi.get(context, "/dashboard/manager/analytics", query, onResult)
+        }
     }
 
-    private fun appendLegend(builder: SpannableStringBuilder, color: Int, label: String) {
-        val start = builder.length
-        builder.append("●")
-        builder.setSpan(ForegroundColorSpan(color), start, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        builder.append(" ").append(label).append("    ")
+    private fun showVolume(trend: List<org.fossify.voicerecorder.helpers.DayPoint>) {
+        val days = trend.takeLast(VOLUME_DAYS)
+        binding.dashboardTrendCard.beVisibleIf(days.isNotEmpty())
+        binding.dashboardTrendChart.setData(days, context.getProperPrimaryColor())
     }
 
     private fun renderSplit(data: DashboardData) {
@@ -371,6 +382,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         private const val FILTER_TODAY = "today"
         private const val FILTER_LAST7 = "last7"
         private const val FILTER_LAST30 = "last30"
+        private const val VOLUME_DAYS = 5
         private const val SESSION_EXPIRED = "SESSION_EXPIRED"
         private const val AGENT_LIMIT = 10
         private const val SECONDS_PER_MINUTE = 60
