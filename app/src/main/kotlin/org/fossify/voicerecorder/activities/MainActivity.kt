@@ -36,7 +36,6 @@ import org.fossify.commons.models.FAQItem
 import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter
-import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.CRM_PAGE
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter.Companion.FOLDER_PAGE
 import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
@@ -119,6 +118,11 @@ class MainActivity : SimpleActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!config.isLoggedIn) {
+            LoginActivity.start(this)
+            return
+        }
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         appLaunched(BuildConfig.APPLICATION_ID)
@@ -157,6 +161,10 @@ class MainActivity : SimpleActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!::binding.isInitialized) {
+            return
+        }
+
         updateMenuColors()
         refreshMenuItems()
         setupTabColors()
@@ -166,12 +174,20 @@ class MainActivity : SimpleActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (!::binding.isInitialized) {
+            return
+        }
+
         AutoSendHelper.stopWatching()
         config.lastUsedViewPagerPage = binding.viewPager.currentItem
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        if (!::binding.isInitialized) {
+            return
+        }
+
         getPagerAdapter()?.onDestroy()
 
         Intent(this@MainActivity, RecorderService::class.java).apply {
@@ -229,10 +245,10 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun updateMainMenuVisibility(position: Int) {
-        // the CRM connect tab has its own header
+        // only the Folder tab uses the search bar; the other tabs have their own header
         // Collapse the bar instead of using GONE: a GONE view keeps its last bounds and the
         // scrolling-view behavior would keep offsetting the page below it.
-        val show = position != CRM_PAGE
+        val show = position == FOLDER_PAGE
         binding.mainMenu.layoutParams = binding.mainMenu.layoutParams.apply {
             height = if (show) ViewGroup.LayoutParams.WRAP_CONTENT else 0
         }
@@ -267,8 +283,10 @@ class MainActivity : SimpleActivity() {
 
     private fun setupViewPager() {
         binding.mainTabsHolder.removeAllTabs()
-        val tabDrawables = arrayOf(R.drawable.ic_folder_vector, R.drawable.ic_crm_connect_vector)
-        val tabLabels = arrayOf(R.string.folder, R.string.crm_connect)
+        val tabDrawables = arrayOf(
+            R.drawable.ic_dashboard_vector, R.drawable.ic_folder_vector, R.drawable.ic_crm_connect_vector
+        )
+        val tabLabels = arrayOf(R.string.dashboard, R.string.folder, R.string.crm_connect)
 
         tabDrawables.forEachIndexed { i, drawableId ->
             binding.mainTabsHolder.newTab()
@@ -297,7 +315,7 @@ class MainActivity : SimpleActivity() {
         binding.mainTabsHolder.onTabSelectionChanged(
             tabUnselectedAction = {
                 updateBottomTabItemColors(it.customView, false)
-                if (it.position > 0) {
+                if (it.position != FOLDER_PAGE) {
                     binding.mainMenu.closeSearch()
                 }
             },

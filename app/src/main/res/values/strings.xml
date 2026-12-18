@@ -192,4 +192,36 @@
         Haven't found some strings? There's more at
         https://github.com/FossifyOrg/Commons/tree/master/commons/src/main/res
     -->
+    <string name="conversa_welcome">Welcome Back</string>
+    <string name="conversa_sign_in_subtitle">Sign in to continue to Audit AI</string>
+    <string name="conversa_email">Email Address</string>
+    <string name="conversa_email_hint">name@company.com</string>
+    <string name="conversa_password">Password</string>
+    <string name="conversa_remember_me">Remember me</string>
+    <string name="conversa_forgot_password">Forgot password?</string>
+    <string name="conversa_sign_in">Sign In</string>
+    <string name="conversa_signing_in">Signing in…</string>
+    <string name="conversa_enter_email">Enter your email address</string>
+    <string name="conversa_enter_password">Enter your password</string>
+    <string name="conversa_error_network">Could not reach Audit AI. Check your internet connection and try again.</string>
+    <string name="conversa_error_generic">Something went wrong. Please try again.</string>
+    <string name="conversa_error_rate_limited">Too many attempts. Wait a moment and try again.</string>
+    <string name="conversa_error_session_expired">Your session has expired. Sign in again.</string>
+    <string name="conversa_error_reset">Set a new password on the website first, then sign in here.</string>
+    <string name="dashboard">Dashboard</string>
+    <string name="dash_hello">Hello, %s</string>
+    <string name="dash_role_org">%1$s · %2$s</string>
+    <string name="dash_sign_out">Sign out</string>
+    <string name="dash_filter_today">Today</string>
+    <string name="dash_filter_7">7 days</string>
+    <string name="dash_filter_30">30 days</string>
+    <string name="dash_stat_total">Total calls</string>
+    <string name="dash_stat_completed">Completed</string>
+    <string name="dash_stat_failed">Failed</string>
+    <string name="dash_stat_duration">Avg duration</string>
+    <string name="dash_agents">Agents</string>
+    <string name="dash_no_agents">No agents with calls in this period</string>
+    <string name="dash_not_allowed">The dashboard is for managers. Your role does not have access.</string>
+    <string name="dash_agent_calls">%d calls</string>
+    <string name="dash_agent_score">Score %s</string>
 </resources>

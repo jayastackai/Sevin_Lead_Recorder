@@ -13,15 +13,17 @@ class ViewPagerAdapter(
     private val activity: SimpleActivity
 ) : PagerAdapter() {
     companion object {
-        const val FOLDER_PAGE = 0
-        const val CRM_PAGE = 1
-        const val PAGE_COUNT = 2
+        const val DASHBOARD_PAGE = 0
+        const val FOLDER_PAGE = 1
+        const val CRM_PAGE = 2
+        const val PAGE_COUNT = 3
     }
 
     private val fragments = SparseArray<MyViewPagerFragment>()
 
     override fun instantiateItem(container: ViewGroup, position: Int): Any {
         val layout = when (position) {
+            DASHBOARD_PAGE -> R.layout.fragment_dashboard
             FOLDER_PAGE -> R.layout.fragment_folder
             CRM_PAGE -> R.layout.fragment_crm_connect
             else -> throw IllegalArgumentException("Invalid position. Count = $count, requested position = $position")
