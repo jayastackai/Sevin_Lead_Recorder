@@ -237,4 +237,7 @@
     <string name="lib_status_completed">Completed</string>
     <string name="lib_status_failed">Failed</string>
     <string name="lib_status_processing">Processing</string>
+    <string name="dash_teams">Teams</string>
+    <string name="dash_no_teams">No teams with calls in this period</string>
+    <string name="dash_no_vertical">No call type is set up for your organisation yet.</string>
 </resources>

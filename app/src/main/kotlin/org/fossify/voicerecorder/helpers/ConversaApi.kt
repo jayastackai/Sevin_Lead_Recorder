@@ -6,6 +6,7 @@ import android.os.Looper
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.extensions.config
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
@@ -22,9 +23,13 @@ data class ConversaUser(
     val name: String,
     val email: String,
     val role: String,
-    val organization: String
+    val organization: String,
+    val verticals: List<String> = emptyList()
 ) {
     val canSeeManagerDashboard get() = role.uppercase() in MANAGER_ROLES
+
+    /** Admins and above see the whole organisation. They use the admin dashboard, which needs a call type. */
+    val isOrganizationWide get() = role.uppercase() in ORGANIZATION_ROLES
 
     fun toJson(): String = JSONObject()
         .put("id", id)
@@ -32,10 +37,15 @@ data class ConversaUser(
         .put("email", email)
         .put("role", role)
         .put("organization", organization)
+        .put("verticals", JSONArray(verticals))
         .toString()
 
     companion object {
         private val MANAGER_ROLES = setOf("MANAGER", "TEAM_LEADER", "ADMIN", "HEAD", "KAM", "SUPER_ADMIN")
+        private val ORGANIZATION_ROLES = setOf("ADMIN", "HEAD", "KAM", "SUPER_ADMIN")
+
+        fun parseVerticals(array: JSONArray?): List<String> =
+            (0 until (array?.length() ?: 0)).mapNotNull { array?.optString(it)?.takeIf { value -> value.isNotEmpty() } }
 
         @Suppress("SwallowedException")
         fun fromJson(text: String): ConversaUser? = try {
@@ -45,7 +55,8 @@ data class ConversaUser(
                 json.optString("name"),
                 json.optString("email"),
                 json.optString("role"),
-                json.optString("organization")
+                json.optString("organization"),
+                parseVerticals(json.optJSONArray("verticals"))
             )
         } catch (e: JSONException) {
             null
@@ -103,7 +114,8 @@ object ConversaApi {
                 name = json.optString("name"),
                 email = json.optString("email"),
                 role = json.optString("role"),
-                organization = json.optJSONObject("client")?.optString("name").orEmpty()
+                organization = json.optJSONObject("client")?.optString("name").orEmpty(),
+                verticals = ConversaUser.parseVerticals(json.optJSONObject("client")?.optJSONArray("verticals"))
             )
             appContext.config.conversaUser = user.toJson()
             user
@@ -117,6 +129,18 @@ object ConversaApi {
             val queryText = query.entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }
             val url = if (queryText.isEmpty()) path else "$path?$queryText"
             execute(appContext, "GET", url, null).optJSONObject("data") ?: JSONObject()
+        }
+    }
+
+    /** Reloads the profile, which carries the organisation's call types, and saves it. */
+    fun refreshProfile(context: Context, user: ConversaUser, callback: (Result<ConversaUser>) -> Unit) {
+        get(context, "/auth/me", emptyMap()) { result ->
+            callback(
+                result.map { data ->
+                    val verticals = ConversaUser.parseVerticals(data.optJSONObject("client")?.optJSONArray("verticals"))
+                    user.copy(verticals = verticals).also { context.config.conversaUser = it.toJson() }
+                }
+            )
         }
     }
 

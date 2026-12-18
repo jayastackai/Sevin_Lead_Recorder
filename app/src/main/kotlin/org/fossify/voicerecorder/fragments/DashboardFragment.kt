@@ -20,6 +20,7 @@ import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.ConversaApi
 import org.fossify.voicerecorder.helpers.ConversaException
 import org.fossify.voicerecorder.helpers.ConversaUser
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
@@ -112,6 +113,18 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         val id = ++requestId
         binding.dashboardStatus.beGone()
         binding.dashboardLoading.beVisible()
+        binding.dashboardAgentsTitle.setText(if (user.isOrganizationWide) R.string.dash_teams else R.string.dash_agents)
+        binding.dashboardAgentsEmpty.setText(
+            if (user.isOrganizationWide) R.string.dash_no_teams else R.string.dash_no_agents
+        )
+        if (user.isOrganizationWide) {
+            loadOrganization(id, user)
+        } else {
+            loadManager(id)
+        }
+    }
+
+    private fun loadManager(id: Int) {
         ConversaApi.get(
             context, "/dashboard/manager/analytics", mapOf("filter" to filter, "view" to "calls")
         ) { result ->
@@ -127,26 +140,61 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         )
         ConversaApi.get(context, "/dashboard/manager/agents", query) { result ->
             if (id == requestId) {
-                result.onSuccess { showData(analytics, it) }.onFailure { showError(it) }
+                result.onSuccess { showData(analytics, it.optJSONArray("agents"), "name", "team", "completedCalls") }
+                    .onFailure { showError(it) }
             }
         }
     }
 
-    private fun showData(analytics: JSONObject, agents: JSONObject) {
+    /** Admins need the organisation's call type. Older saved sign-ins do not have it yet, so it is fetched. */
+    private fun loadOrganization(id: Int, user: ConversaUser) {
+        if (user.verticals.isEmpty()) {
+            ConversaApi.refreshProfile(context, user) { result ->
+                if (id != requestId) {
+                    return@refreshProfile
+                }
+
+                val refreshed = result.getOrNull()
+                if (refreshed != null && refreshed.verticals.isNotEmpty()) {
+                    loadOrganization(id, refreshed)
+                } else if (result.isFailure) {
+                    result.onFailure { showError(it) }
+                } else {
+                    showStatus(R.string.dash_no_vertical)
+                }
+            }
+            return
+        }
+
+        val query = mapOf("filter" to filter, "vertical" to user.verticals.first())
+        ConversaApi.get(context, "/dashboard/admin/overview", query) { result ->
+            if (id == requestId) {
+                result.onSuccess { showData(it, it.optJSONArray("teams"), "team", "leader", "totalCalls") }
+                    .onFailure { showError(it) }
+            }
+        }
+    }
+
+    private fun showData(
+        analytics: JSONObject,
+        items: JSONArray?,
+        nameKey: String,
+        subKey: String,
+        callsKey: String
+    ) {
         binding.dashboardLoading.beGone()
         binding.dashboardStatus.beGone()
         binding.dashboardStatTotal.statValue.text = analytics.optInt("totalCalls").toString()
         binding.dashboardStatCompleted.statValue.text = analytics.optInt("completedCalls").toString()
         binding.dashboardStatFailed.statValue.text = analytics.optInt("failedCallsCount").toString()
         binding.dashboardStatDuration.statValue.text = formatDuration(analytics.optDouble("avgDuration", 0.0))
-        showAgents(agents)
+        showRows(items, nameKey, subKey, callsKey)
         binding.dashboardContent.beVisible()
         loadedFor = filter
     }
 
-    private fun showAgents(data: JSONObject) {
+    private fun showRows(agents: JSONArray?, nameKey: String, subKey: String, callsKey: String) {
         binding.dashboardAgents.removeAllViews()
-        val agents = data.optJSONArray("agents")
         val count = agents?.length() ?: 0
         binding.dashboardAgentsEmpty.beVisibleIf(count == 0)
         val inflater = LayoutInflater.from(context)
@@ -154,9 +202,9 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         for (index in 0 until count) {
             val agent = agents?.optJSONObject(index) ?: continue
             val row = ItemDashboardAgentBinding.inflate(inflater, binding.dashboardAgents, false)
-            row.agentName.text = agent.optString("name")
-            row.agentTeam.text = agent.optString("team")
-            row.agentCalls.text = context.getString(R.string.dash_agent_calls, agent.optInt("completedCalls"))
+            row.agentName.text = agent.optString(nameKey)
+            row.agentTeam.text = agent.optString(subKey)
+            row.agentCalls.text = context.getString(R.string.dash_agent_calls, agent.optInt(callsKey))
             val score = agent.optDouble("avgScore", 0.0)
             row.agentScore.text = if (score > 0) {
                 context.getString(R.string.dash_agent_score, String.format(Locale.getDefault(), "%.0f", score))
