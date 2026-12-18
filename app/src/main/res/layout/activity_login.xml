@@ -130,11 +130,14 @@
             tools:visibility="visible" />
 
         <com.google.android.material.button.MaterialButton
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="44dp"
+                android:textSize="@dimen/normal_text_size"
             android:id="@+id/login_submit"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/big_margin"
-            android:minHeight="56dp"
             android:text="@string/conversa_sign_in" />
     </LinearLayout>
 </ScrollView>

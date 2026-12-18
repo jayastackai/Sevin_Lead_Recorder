@@ -9,8 +9,6 @@ import android.text.format.DateUtils
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.TextView
-import androidx.core.view.children
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import org.fossify.commons.extensions.beGone
@@ -98,7 +96,6 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryTitle.setTextColor(textColor)
         binding.libraryStatus.setTextColor(textColor)
         binding.libraryMore.setTextColor(textColor)
-        binding.libraryFilter.children.filterIsInstance<TextView>().forEach { it.setTextColor(textColor) }
         listOf(binding.libraryStatTotal, binding.libraryStatUnassigned).forEach {
             it.statValue.setTextColor(primary)
             it.statLabel.setTextColor(textColor)
@@ -206,8 +203,10 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             "FAILED" -> R.string.lib_status_failed to R.color.badge_failed
             else -> R.string.lib_status_processing to R.color.badge_sending
         }
+        val color = ContextCompat.getColor(context, colorRes)
         row.callStatus.setText(textRes)
-        row.callStatus.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, colorRes))
+        row.callStatus.setTextColor(color)
+        row.callStatus.compoundDrawableTintList = ColorStateList.valueOf(color)
     }
 
     private fun togglePlay(id: Long) {

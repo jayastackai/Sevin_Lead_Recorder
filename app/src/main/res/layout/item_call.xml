@@ -4,72 +4,83 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingTop="@dimen/normal_margin"
-    android:paddingBottom="@dimen/normal_margin">
-
-    <FrameLayout
-        android:layout_width="48dp"
-        android:layout_height="48dp">
-
-        <ImageView
-            android:id="@+id/call_play"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/lib_play"
-            android:padding="10dp"
-            android:src="@drawable/ic_play_vector" />
-
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/call_play_loading"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:indeterminate="true"
-            android:visibility="gone"
-            app:indicatorSize="28dp" />
-    </FrameLayout>
+    android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/normal_margin"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="@dimen/normal_margin"
+        android:paddingBottom="@dimen/normal_margin">
 
-        <org.fossify.commons.views.MyTextView
-            android:id="@+id/call_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textSize="@dimen/bigger_text_size"
-            tools:text="Ravi Kumar" />
+        <FrameLayout
+            android:layout_width="36dp"
+            android:layout_height="36dp">
 
-        <org.fossify.commons.views.MyTextView
-            android:id="@+id/call_info"
-            android:layout_width="match_parent"
+            <ImageView
+                android:id="@+id/call_play"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_play_circle"
+                android:contentDescription="@string/lib_play"
+                android:padding="9dp"
+                android:src="@drawable/ic_play_vector" />
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/call_play_loading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:indicatorSize="22dp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:alpha="0.6"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textSize="@dimen/normal_text_size"
-            tools:text="Agent Priya · 17 Dec, 10:30 · 3:45" />
+            android:layout_marginStart="@dimen/normal_margin"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/call_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="@dimen/bigger_text_size"
+                android:textStyle="bold"
+                tools:text="AG000-1" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/call_info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/tiny_margin"
+                android:alpha="0.6"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textSize="@dimen/smaller_text_size"
+                tools:text="Unassigned · 16 Dec, 5:30 am · 1:44" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/call_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/medium_margin"
+            android:drawableStart="@drawable/ic_status_dot"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:textSize="@dimen/smaller_text_size"
+            android:textStyle="bold"
+            tools:text="Failed" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/call_status"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/small_margin"
-        android:background="@drawable/bg_status_badge"
-        android:paddingStart="@dimen/medium_margin"
-        android:paddingTop="2dp"
-        android:paddingEnd="@dimen/medium_margin"
-        android:paddingBottom="2dp"
-        android:textColor="@android:color/white"
-        android:textSize="@dimen/smaller_text_size"
-        tools:text="Completed" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_divider" />
 </LinearLayout>

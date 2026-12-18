@@ -70,6 +70,10 @@
                     tools:text="Recordings from the Folder tab are sent to conversa-iq.thevertical.ai." />
 
                 <com.google.android.material.button.MaterialButton
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="40dp"
+                android:textSize="@dimen/normal_text_size"
                     android:id="@+id/crm_edit"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
@@ -78,6 +82,10 @@
                     android:text="@string/webhook_edit" />
 
                 <com.google.android.material.button.MaterialButton
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="40dp"
+                android:textSize="@dimen/normal_text_size"
                     android:id="@+id/crm_disconnect"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
@@ -162,6 +170,10 @@
                     tools:text="Saved. The token is stored encrypted." />
 
                 <com.google.android.material.button.MaterialButton
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="40dp"
+                android:textSize="@dimen/normal_text_size"
                     android:id="@+id/webhook_save"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -169,6 +181,10 @@
                     android:text="@string/webhook_save" />
 
                 <com.google.android.material.button.MaterialButton
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="40dp"
+                android:textSize="@dimen/normal_text_size"
                     android:id="@+id/webhook_clear"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
