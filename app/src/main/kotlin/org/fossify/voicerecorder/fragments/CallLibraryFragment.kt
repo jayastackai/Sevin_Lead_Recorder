@@ -19,7 +19,7 @@ import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.LoginActivity
 import org.fossify.voicerecorder.databinding.FragmentCallLibraryBinding
-import org.fossify.voicerecorder.databinding.ItemCallBinding
+import org.fossify.voicerecorder.databinding.ItemCallRowBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.CallAudioPlayer
 import org.fossify.voicerecorder.helpers.CallRows
@@ -43,7 +43,9 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
     MyViewPagerFragment(context, attributeSet) {
 
     private lateinit var binding: FragmentCallLibraryBinding
-    private val rows = HashMap<Long, ItemCallBinding>()
+    private val rows = HashMap<Long, ItemCallRowBinding>()
+    private var sortKey: String? = null
+    private var sortDescending = false
     private var kind = KIND_ALL
     private var search = ""
     private var agentId: Long? = null
@@ -65,6 +67,10 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryNext.setOnClickListener { if (page < totalPages) loadPage(page + 1) }
         bindKinds()
         binding.librarySearchButton.setOnClickListener { applySearch() }
+        binding.libraryColAgent.setOnClickListener { sortBy(SORT_AGENT) }
+        binding.libraryColCustomer.setOnClickListener { sortBy(SORT_CUSTOMER) }
+        binding.libraryColDuration.setOnClickListener { sortBy(SORT_DURATION) }
+        showSortHeaders()
         binding.librarySearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 applySearch()
@@ -133,6 +139,34 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         }
         loadFilterOptions(user)
         loadPage(1)
+    }
+
+    /** Tapping a column sorts by it; tapping it again flips the order. */
+    private fun sortBy(key: String) {
+        if (sortKey == key) {
+            sortDescending = !sortDescending
+        } else {
+            sortKey = key
+            sortDescending = key == SORT_DURATION
+        }
+        showSortHeaders()
+        reloadList()
+    }
+
+    private fun showSortHeaders() {
+        val columns = listOf(
+            Triple(binding.libraryColAgent, SORT_AGENT, R.string.lib_col_agent),
+            Triple(binding.libraryColCustomer, SORT_CUSTOMER, R.string.lib_col_customer),
+            Triple(binding.libraryColDuration, SORT_DURATION, R.string.lib_col_duration)
+        )
+        for ((view, key, label) in columns) {
+            val arrow = when {
+                key != sortKey -> " ↑↓"
+                sortDescending -> " ↓"
+                else -> " ↑"
+            }
+            view.text = context.getString(label) + arrow
+        }
     }
 
     private fun applySearch() {
@@ -244,6 +278,11 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             query["search"] = search
         }
 
+        sortKey?.let {
+            query["sortKey"] = it
+            query["sortDirection"] = if (sortDescending) "desc" else "asc"
+        }
+
         if (kind == KIND_UNASSIGNED) {
             return "/calls/unassigned" to query
         }
@@ -293,7 +332,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             calls?.optJSONObject(index)?.let { addRow(inflater, it) }
         }
 
-        binding.libraryCalls.beVisibleIf(rows.isNotEmpty())
+        binding.libraryTable.beVisibleIf(rows.isNotEmpty())
         if (rows.isEmpty()) {
             showStatus(if (kind == KIND_UNASSIGNED) R.string.lib_no_unassigned else R.string.lib_no_calls)
         } else {
@@ -320,9 +359,10 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun addRow(inflater: LayoutInflater, call: JSONObject) {
         val id = call.optLong("id")
-        val row = ItemCallBinding.inflate(inflater, binding.libraryCalls, false)
-        CallRows.bind(context, row, call)
-        row.callPlay.setOnClickListener { player.toggle(id) }
+        val row = ItemCallRowBinding.inflate(inflater, binding.libraryCalls, false)
+        CallRows.bindTableRow(context, row, call)
+        row.rowPlay.setOnClickListener { player.toggle(id) }
+        row.root.setOnClickListener { player.toggle(id) }
         rows[id] = row
         binding.libraryCalls.addView(row.root)
     }
@@ -333,7 +373,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         }
 
         for ((id, row) in rows) {
-            CallRows.showPlayState(context, row, id, player)
+            CallRows.showTablePlayState(context, row, id, player)
         }
     }
 
@@ -373,6 +413,9 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         private const val KIND_PROCESSING = 4
         private const val KIND_FAILED = 5
         private const val PAGE_SIZE = 7
+        private const val SORT_AGENT = "agent"
+        private const val SORT_CUSTOMER = "customer"
+        private const val SORT_DURATION = "duration"
         private const val DISABLED_ALPHA = 0.3f
         private const val AGENT_LIMIT = 100
         private const val PASSED_SCORE = 80

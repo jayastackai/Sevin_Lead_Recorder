@@ -10,6 +10,7 @@ import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ItemCallBinding
+import org.fossify.voicerecorder.databinding.ItemCallRowBinding
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -67,6 +68,28 @@ object CallRows {
         row.callPlay.contentDescription = context.getString(if (isPlaying) R.string.lib_pause else R.string.lib_play)
         row.callPlay.alpha = if (isPreparing) PREPARING_ALPHA else 1f
         if (isPreparing) row.callPlayLoading.beVisible() else row.callPlayLoading.beGone()
+    }
+
+    /** One table row of the Call Library: agent, customer number and duration. */
+    fun bindTableRow(context: Context, row: ItemCallRowBinding, call: JSONObject) {
+        val textColor = context.getProperTextColor()
+        row.rowAgent.text = listOf("agentName", "externalName").map { call.stringOrEmpty(it) }
+            .firstOrNull { it.isNotEmpty() } ?: context.getString(R.string.lib_unassigned_agent)
+        row.rowCustomer.text = listOf("customerNumber", "customerName").map { call.stringOrEmpty(it) }
+            .firstOrNull { it.isNotEmpty() } ?: "-"
+        row.rowDuration.text = formatDuration(call.optInt("durationSeconds")).ifEmpty { "0:00" }
+        listOf(row.rowAgent, row.rowCustomer, row.rowDuration).forEach { it.setTextColor(textColor) }
+        row.rowPlay.setColorFilter(context.getProperPrimaryColor())
+    }
+
+    /** Shows play, pause or a loading ring on the table row of call [id]. */
+    fun showTablePlayState(context: Context, row: ItemCallRowBinding, id: Long, player: CallAudioPlayer) {
+        val isPlaying = player.isPlaying(id)
+        val isPreparing = player.isPreparing(id)
+        row.rowPlay.setImageResource(if (isPlaying) R.drawable.ic_pause_vector else R.drawable.ic_play_vector)
+        row.rowPlay.contentDescription = context.getString(if (isPlaying) R.string.lib_pause else R.string.lib_play)
+        row.rowPlay.alpha = if (isPreparing) PREPARING_ALPHA else 1f
+        if (isPreparing) row.rowPlayLoading.beVisible() else row.rowPlayLoading.beGone()
     }
 
     fun formatDuration(seconds: Int): String {
