@@ -21,6 +21,7 @@ import org.fossify.voicerecorder.databinding.ItemDashboardAgentBinding
 import org.fossify.voicerecorder.databinding.ItemDashboardKpiBinding
 import org.fossify.voicerecorder.databinding.ItemLegendBinding
 import org.fossify.voicerecorder.extensions.config
+import org.fossify.voicerecorder.helpers.AgentSheets
 import org.fossify.voicerecorder.helpers.ConversaApi
 import org.fossify.voicerecorder.helpers.ConversaException
 import org.fossify.voicerecorder.helpers.ConversaUser
@@ -388,6 +389,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
             listOf(row.agentAvatar, row.agentName, row.agentTeam, row.agentCalls, row.agentScore)
                 .forEach { it.setTextColor(textColor) }
             row.agentFlags.setTextColor(if (flags != null && flags > 0) color(R.color.quality_failed) else textColor)
+            row.root.setOnClickListener { AgentSheets.showAgent(context, item, data.target) }
             binding.dashboardAgents.addView(row.root)
         }
     }

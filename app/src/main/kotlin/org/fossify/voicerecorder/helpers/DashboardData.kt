@@ -8,7 +8,14 @@ import org.json.JSONObject
 data class DayPoint(val date: String, val score: Double?, val calls: Int, val good: Int, val bad: Int)
 
 /** One line of the scorecard: an agent. [score] and [flags] are null when the platform did not report them. */
-data class DashRow(val name: String, val sub: String, val calls: Int, val score: Double?, val flags: Int?)
+data class DashRow(
+    val name: String,
+    val sub: String,
+    val calls: Int,
+    val score: Double?,
+    val flags: Int?,
+    val id: Long? = null
+)
 
 /** Everything the dashboard shows, read from the platform's answers. */
 data class DashboardData(
@@ -130,7 +137,8 @@ object DashboardParser {
                     sub = team.stringOrEmpty("team"),
                     calls = agent.optInt("totalCalls"),
                     score = agent.optDouble("avgScore", 0.0).takeIf { it > 0 },
-                    flags = null
+                    flags = null,
+                    id = agent.optLong("id").takeIf { it > 0 }
                 )
             }
         }.sortedByDescending { it.calls }
@@ -188,7 +196,8 @@ object DashboardParser {
                 sub = item.stringOrEmpty("team"),
                 calls = item.optInt("totalCalls", item.optInt("completedCalls")),
                 score = item.optDouble("avgScore", 0.0).takeIf { it > 0 },
-                flags = flags[item.optInt("id", item.optInt("agentId", -1))]
+                flags = flags[item.optInt("id", item.optInt("agentId", -1))],
+                id = item.optLong("agentId", item.optLong("id")).takeIf { it > 0 }
             )
         }
 }

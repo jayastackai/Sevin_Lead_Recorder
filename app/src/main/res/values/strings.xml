@@ -293,4 +293,18 @@
         <item quantity="one">%1$s  |  %2$d call</item>
         <item quantity="other">%1$s  |  %2$d calls</item>
     </plurals>
+    <string name="sheet_close">Close</string>
+    <string name="sheet_recent_calls">Recent calls</string>
+    <string name="sheet_calls">Calls</string>
+    <string name="sheet_avg_qa">Avg QA</string>
+    <string name="sheet_flags">Flags</string>
+    <string name="sheet_no_calls">No calls for this agent yet</string>
+    <string name="sheet_recording">Call recording</string>
+    <string name="sheet_play_recording">▶  Play recording</string>
+    <string name="sheet_pause_recording">❚❚  Pause recording</string>
+    <string name="sheet_loading_recording">Loading recording…</string>
+    <string name="sheet_summary">Automated call summary</string>
+    <string name="sheet_no_summary">No summary for this call yet.</string>
+    <string name="sheet_highlights">Highlights</string>
+    <string name="sheet_score_qa">%s QA</string>
 </resources>
