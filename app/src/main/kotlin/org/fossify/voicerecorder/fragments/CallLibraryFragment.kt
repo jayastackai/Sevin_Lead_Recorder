@@ -33,7 +33,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     private lateinit var binding: FragmentCallLibraryBinding
     private val rows = HashMap<Long, ItemCallBinding>()
-    private var source = SOURCE_UNASSIGNED
+    private var source = SOURCE_ALL
     private var page = 0
     private var totalPages = 0
     private var isLoading = false
@@ -49,7 +49,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryStatTotal.statLabel.setText(R.string.lib_total)
         binding.libraryStatUnassigned.statLabel.setText(R.string.lib_unassigned)
         binding.libraryMore.setDebouncedClickListener { loadPage(page + 1) }
-        binding.libraryFilter.check(R.id.library_filter_unassigned)
+        binding.libraryFilter.check(R.id.library_filter_all)
         binding.libraryFilter.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
                 source = if (checkedId == R.id.library_filter_all) SOURCE_ALL else SOURCE_UNASSIGNED
@@ -137,7 +137,15 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         isLoading = true
         binding.libraryLoading.beVisible()
         binding.libraryMore.beGone()
-        val query = mapOf("page" to next.toString(), "limit" to PAGE_SIZE.toString())
+        val query = buildMap {
+            put("page", next.toString())
+            put("limit", PAGE_SIZE.toString())
+            if (source == SOURCE_ALL) {
+                // the same scope as the Total calls count: every status, assigned or not
+                put("showAll", "true")
+                put("status", "ALL")
+            }
+        }
         val path = if (source == SOURCE_ALL) "/calls" else "/calls/unassigned"
         ConversaApi.get(context, path, query) { result ->
             isLoading = false

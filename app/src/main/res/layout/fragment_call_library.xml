@@ -69,12 +69,12 @@
                 android:textSize="@dimen/normal_text_size"
                 android:textColor="@color/toggle_text"
                 app:backgroundTint="@color/toggle_bg"
-                    android:id="@+id/library_filter_unassigned"
+                    android:id="@+id/library_filter_all"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/lib_tab_unassigned" />
+                    android:text="@string/lib_tab_all" />
 
                 <com.google.android.material.button.MaterialButton
                 android:insetTop="0dp"
@@ -83,12 +83,12 @@
                 android:textSize="@dimen/normal_text_size"
                 android:textColor="@color/toggle_text"
                 app:backgroundTint="@color/toggle_bg"
-                    android:id="@+id/library_filter_all"
+                    android:id="@+id/library_filter_unassigned"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/lib_tab_all" />
+                    android:text="@string/lib_tab_unassigned" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <LinearLayout
