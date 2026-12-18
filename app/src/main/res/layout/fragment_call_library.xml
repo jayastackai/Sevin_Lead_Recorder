@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <org.fossify.voicerecorder.fragments.CallLibraryFragment xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/library_holder"
     android:layout_width="match_parent"
@@ -52,6 +53,31 @@
                     android:layout_marginStart="@dimen/small_margin"
                     android:layout_weight="1" />
             </LinearLayout>
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/library_filter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/big_margin"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/library_filter_unassigned"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/lib_tab_unassigned" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/library_filter_all"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/lib_tab_all" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <LinearLayout
                 android:id="@+id/library_calls"

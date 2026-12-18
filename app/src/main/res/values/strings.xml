@@ -240,4 +240,7 @@
     <string name="dash_teams">Teams</string>
     <string name="dash_no_teams">No teams with calls in this period</string>
     <string name="dash_no_vertical">No call type is set up for your organisation yet.</string>
+    <string name="lib_tab_unassigned">Unassigned</string>
+    <string name="lib_tab_all">All calls</string>
+    <string name="lib_no_unassigned">No unassigned calls</string>
 </resources>

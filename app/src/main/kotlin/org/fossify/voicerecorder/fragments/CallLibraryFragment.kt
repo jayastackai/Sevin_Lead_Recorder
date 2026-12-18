@@ -9,6 +9,8 @@ import android.text.format.DateUtils
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.TextView
+import androidx.core.view.children
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import org.fossify.commons.extensions.beGone
@@ -40,6 +42,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     private lateinit var binding: FragmentCallLibraryBinding
     private val rows = HashMap<Long, ItemCallBinding>()
+    private var source = SOURCE_UNASSIGNED
     private var page = 0
     private var totalPages = 0
     private var isLoading = false
@@ -58,6 +61,14 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryStatTotal.statLabel.setText(R.string.lib_total)
         binding.libraryStatUnassigned.statLabel.setText(R.string.lib_unassigned)
         binding.libraryMore.setDebouncedClickListener { loadPage(page + 1) }
+        binding.libraryFilter.check(R.id.library_filter_unassigned)
+        binding.libraryFilter.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (isChecked) {
+                source = if (checkedId == R.id.library_filter_all) SOURCE_ALL else SOURCE_UNASSIGNED
+                resetList()
+                loadPage(1)
+            }
+        }
         binding.libraryStatus.setOnClickListener { reload() }
         setupColors()
         reload()
@@ -86,6 +97,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryTitle.setTextColor(textColor)
         binding.libraryStatus.setTextColor(textColor)
         binding.libraryMore.setTextColor(textColor)
+        binding.libraryFilter.children.filterIsInstance<TextView>().forEach { it.setTextColor(textColor) }
         listOf(binding.libraryStatTotal, binding.libraryStatUnassigned).forEach {
             it.statValue.setTextColor(primary)
             it.statLabel.setTextColor(textColor)
@@ -100,13 +112,8 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             return
         }
 
-        stopPlayback()
-        binding.libraryCalls.removeAllViews()
-        rows.clear()
+        resetList()
         binding.libraryStats.beGone()
-        binding.libraryMore.beGone()
-        page = 0
-        totalPages = 0
         if (!user.canSeeManagerDashboard) {
             showStatus(R.string.dash_not_allowed)
             return
@@ -117,6 +124,16 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             result.onSuccess { showCounts(it) }.onFailure { showError(it) }
         }
         loadPage(1)
+    }
+
+    private fun resetList() {
+        stopPlayback()
+        binding.libraryCalls.removeAllViews()
+        rows.clear()
+        binding.libraryMore.beGone()
+        binding.libraryStatus.beGone()
+        page = 0
+        totalPages = 0
     }
 
     private fun showCounts(data: JSONObject) {
@@ -134,7 +151,8 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         binding.libraryLoading.beVisible()
         binding.libraryMore.beGone()
         val query = mapOf("page" to next.toString(), "limit" to PAGE_SIZE.toString())
-        ConversaApi.get(context, "/calls", query) { result ->
+        val path = if (source == SOURCE_ALL) "/calls" else "/calls/unassigned"
+        ConversaApi.get(context, path, query) { result ->
             isLoading = false
             binding.libraryLoading.beGone()
             result.onSuccess { showCalls(next, it) }.onFailure { showError(it) }
@@ -152,7 +170,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         }
 
         if (rows.isEmpty()) {
-            showStatus(R.string.lib_no_calls)
+            showStatus(if (source == SOURCE_ALL) R.string.lib_no_calls else R.string.lib_no_unassigned)
         } else {
             binding.libraryStatus.beGone()
         }
@@ -164,11 +182,12 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         val id = call.optLong("id")
         val row = ItemCallBinding.inflate(inflater, binding.libraryCalls, false)
         val textColor = context.getProperTextColor()
-        row.callName.text = call.optString("customerName").ifEmpty { call.optString("title") }
+        row.callName.text = listOf("customerName", "compactCallId", "title")
+            .map { call.optString(it) }.firstOrNull { it.isNotEmpty() } ?: "#$id"
         row.callInfo.text = listOf(
             call.optString("agentName").ifEmpty { context.getString(R.string.lib_unassigned_agent) },
             formatDate(call.optString("date")),
-            call.optString("duration")
+            formatDuration(call.optInt("durationSeconds"))
         ).filter { it.isNotEmpty() }.joinToString(" · ")
         row.callName.setTextColor(textColor)
         row.callInfo.setTextColor(textColor)
@@ -207,7 +226,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         preparingId = id
         val request = ++playRequest
         showPlayIcons()
-        ConversaApi.get(context, "/calls/$id", emptyMap()) { result ->
+        ConversaApi.get(context, "/calls/$id/sidebar", emptyMap()) { result ->
             if (request != playRequest) {
                 return@get
             }
@@ -324,6 +343,14 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         (context as? Activity)?.let { LoginActivity.start(it) }
     }
 
+    private fun formatDuration(seconds: Int): String {
+        if (seconds <= 0) {
+            return ""
+        }
+
+        return String.format(Locale.getDefault(), "%d:%02d", seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
+    }
+
     /** The platform sends ISO dates in UTC, for example 2026-12-17T10:30:00.000Z. */
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun formatDate(iso: String): String {
@@ -346,6 +373,9 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
     companion object {
         private const val TAG = "CallLibrary"
         private const val NO_CALL = -1L
+        private const val SOURCE_UNASSIGNED = 0
+        private const val SOURCE_ALL = 1
+        private const val SECONDS_PER_MINUTE = 60
         private const val PAGE_SIZE = 20
         private const val SESSION_EXPIRED = "SESSION_EXPIRED"
         private const val ISO_SECONDS_END = 19
