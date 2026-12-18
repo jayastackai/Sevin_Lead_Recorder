@@ -280,4 +280,8 @@
     <string name="lib_chip_all">All calls</string>
     <string name="lib_chip_passed">Passed</string>
     <string name="lib_chip_coaching">Coaching</string>
+    <string name="lib_prev_page">Previous page</string>
+    <string name="lib_next_page">Next page</string>
+    <string name="lib_page">%1$d / %2$d</string>
+    <string name="lib_page_range">%1$d–%2$d of %3$d calls</string>
 </resources>

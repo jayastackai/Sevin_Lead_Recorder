@@ -16,7 +16,6 @@ import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.hideKeyboard
-import org.fossify.commons.extensions.setDebouncedClickListener
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.LoginActivity
 import org.fossify.voicerecorder.databinding.FragmentCallLibraryBinding
@@ -62,7 +61,8 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         super.onAttachedToWindow()
         binding.libraryStatTotal.statLabel.setText(R.string.lib_total)
         binding.libraryStatUnassigned.statLabel.setText(R.string.lib_unassigned)
-        binding.libraryMore.setDebouncedClickListener { loadPage(page + 1) }
+        binding.libraryPrev.setOnClickListener { if (page > 1) loadPage(page - 1) }
+        binding.libraryNext.setOnClickListener { if (page < totalPages) loadPage(page + 1) }
         bindKinds()
         binding.librarySearchButton.setOnClickListener { applySearch() }
         binding.librarySearch.setOnEditorActionListener { _, actionId, _ ->
@@ -101,7 +101,10 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         val primary = context.getProperPrimaryColor()
         binding.libraryTitle.setTextColor(textColor)
         binding.libraryStatus.setTextColor(textColor)
-        binding.libraryMore.setTextColor(textColor)
+        binding.libraryPage.setTextColor(textColor)
+        binding.libraryPageRange.setTextColor(textColor)
+        binding.libraryPrev.setColorFilter(primary)
+        binding.libraryNext.setColorFilter(primary)
         binding.librarySearch.setTextColor(textColor)
         binding.librarySearchButton.setColorFilter(primary)
         listOf(binding.libraryStatTotal, binding.libraryStatUnassigned).forEach {
@@ -149,7 +152,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         player.stop()
         binding.libraryCalls.removeAllViews()
         rows.clear()
-        binding.libraryMore.beGone()
+        binding.libraryPager.beGone()
         binding.libraryStatus.beGone()
         binding.libraryLoading.beGone()
         page = 0
@@ -260,8 +263,14 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun loadPage(next: Int) {
         val request = ++listRequest
+        // each page replaces the one shown before
+        player.stop()
+        binding.libraryCalls.removeAllViews()
+        rows.clear()
+        binding.libraryStatus.beGone()
+        binding.libraryPrev.isEnabled = false
+        binding.libraryNext.isEnabled = false
         binding.libraryLoading.beVisible()
-        binding.libraryMore.beGone()
         val (path, query) = queryFor(next)
         ConversaApi.get(context, path, query) { result ->
             if (request != listRequest) {
@@ -275,7 +284,9 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun showCalls(loadedPage: Int, data: JSONObject) {
         page = loadedPage
-        totalPages = data.optJSONObject("pagination")?.optInt("totalPages") ?: 0
+        val pagination = data.optJSONObject("pagination")
+        totalPages = pagination?.optInt("totalPages") ?: 0
+        val total = pagination?.optInt("total") ?: 0
         val calls = data.optJSONArray("calls")
         val inflater = LayoutInflater.from(context)
         for (index in 0 until (calls?.length() ?: 0)) {
@@ -289,7 +300,22 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             binding.libraryStatus.beGone()
         }
 
-        binding.libraryMore.visibility = if (page < totalPages) View.VISIBLE else View.GONE
+        showPager(total)
+    }
+
+    /** "8–14 of 30 calls" and "2 / 5", with the arrows dimmed on the first and last page. */
+    private fun showPager(total: Int) {
+        binding.libraryPager.beVisibleIf(rows.isNotEmpty())
+        val first = (page - 1) * PAGE_SIZE + 1
+        val last = (first + rows.size - 1).coerceAtLeast(first)
+        binding.libraryPageRange.text = context.getString(R.string.lib_page_range, first, last, total)
+        binding.libraryPage.text = context.getString(R.string.lib_page, page, totalPages.coerceAtLeast(1))
+        val hasPrev = page > 1
+        val hasNext = page < totalPages
+        binding.libraryPrev.isEnabled = hasPrev
+        binding.libraryNext.isEnabled = hasNext
+        binding.libraryPrev.alpha = if (hasPrev) 1f else DISABLED_ALPHA
+        binding.libraryNext.alpha = if (hasNext) 1f else DISABLED_ALPHA
     }
 
     private fun addRow(inflater: LayoutInflater, call: JSONObject) {
@@ -346,7 +372,8 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         private const val KIND_COACHING = 3
         private const val KIND_PROCESSING = 4
         private const val KIND_FAILED = 5
-        private const val PAGE_SIZE = 20
+        private const val PAGE_SIZE = 7
+        private const val DISABLED_ALPHA = 0.3f
         private const val AGENT_LIMIT = 100
         private const val PASSED_SCORE = 80
         private const val COACHING_SCORE = 50
