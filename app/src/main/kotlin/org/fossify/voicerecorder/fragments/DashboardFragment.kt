@@ -68,7 +68,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         val textColor = context.getProperTextColor()
         listOf(
             binding.dashboardHello, binding.dashboardRole, binding.dashboardStatus, binding.dashboardTrendTitle,
-            binding.dashboardTrendSub, binding.dashboardSplitTitle,
+            binding.dashboardTrendSub, binding.dashboardTrendLegend, binding.dashboardSplitTitle,
             binding.dashboardSplitSub, binding.dashboardDonutTotal, binding.dashboardDonutLabel,
             binding.dashboardAgentsTitle, binding.dashboardAgentsEmpty
         ).forEach { it.setTextColor(textColor) }
@@ -331,6 +331,12 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
     private fun showVolume(trend: List<org.fossify.voicerecorder.helpers.DayPoint>) {
         val days = trend.takeLast(VOLUME_DAYS)
         binding.dashboardTrendCard.beVisibleIf(days.isNotEmpty())
+        binding.dashboardTrendChart.onSelect = { index ->
+            val calls = days.getOrNull(index)?.calls ?: 0
+            binding.dashboardTrendPill.text = context.resources.getQuantityString(
+                R.plurals.dash_volume_pill, calls, binding.dashboardTrendChart.dateLabel(index), calls
+            )
+        }
         binding.dashboardTrendChart.setData(days, context.getProperPrimaryColor())
     }
 

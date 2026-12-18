@@ -250,8 +250,8 @@
     <string name="dash_all_clear">all clear</string>
     <string name="dash_flags_rate">%d%% of calls</string>
     <string name="dash_none">none</string>
-    <string name="dash_trend_title">Call volume</string>
-    <string name="dash_trend_sub">Calls per day, last 5 days</string>
+    <string name="dash_trend_title">Call volume trend</string>
+    <string name="dash_trend_sub">Calls per day across the last 5 days</string>
     <string name="dash_split_title">Call quality split</string>
     <string name="dash_split_sub">Outcomes in the selected period</string>
     <string name="dash_good">Good</string>
@@ -288,4 +288,9 @@
     <string name="lib_col_customer">CUSTOMER</string>
     <string name="lib_col_duration">DURATION</string>
     <string name="lib_completed">Completed calls</string>
+    <string name="dash_volume_legend">━ Calls per day</string>
+    <plurals name="dash_volume_pill">
+        <item quantity="one">%1$s  |  %2$d call</item>
+        <item quantity="other">%1$s  |  %2$d calls</item>
+    </plurals>
 </resources>
