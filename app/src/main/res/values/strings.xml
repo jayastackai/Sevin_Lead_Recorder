@@ -273,4 +273,5 @@
     <string name="conversa_server_settings">Server settings</string>
     <string name="conversa_server_address">Server address</string>
     <string name="conversa_server_invalid">Enter a full https address, for example https://example.ngrok-free.dev</string>
+    <string name="main_more_options">More options</string>
 </resources>

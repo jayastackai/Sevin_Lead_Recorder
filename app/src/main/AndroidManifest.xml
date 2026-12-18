@@ -112,6 +112,21 @@
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity
+            android:name=".activities.FolderActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/folder"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".activities.CrmConnectActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/crm_connect"
+            android:parentActivityName=".activities.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".activities.TrashActivity"
             android:configChanges="orientation"
             android:exported="false"

@@ -10,11 +10,11 @@ import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.setDebouncedClickListener
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.voicerecorder.R
-import org.fossify.voicerecorder.activities.MainActivity
 import org.fossify.voicerecorder.adapters.FolderAudioAdapter
 import org.fossify.voicerecorder.databinding.FragmentFolderBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.CallFolderHelper
+import org.fossify.voicerecorder.interfaces.FolderPickerHost
 import org.fossify.voicerecorder.helpers.WebhookUploader
 import org.fossify.voicerecorder.helpers.SEND_FAILED
 import org.fossify.voicerecorder.helpers.SEND_SENDING
@@ -54,8 +54,8 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
             }
         }
         binding.folderList.adapter = adapter
-        binding.folderChoose.setDebouncedClickListener { (context as? MainActivity)?.launchFolderPicker() }
-        binding.folderAutoDetect.setDebouncedClickListener { (context as? MainActivity)?.launchAutoDetect() }
+        binding.folderChoose.setDebouncedClickListener { (context as? FolderPickerHost)?.launchFolderPicker() }
+        binding.folderAutoDetect.setDebouncedClickListener { (context as? FolderPickerHost)?.launchAutoDetect() }
         binding.folderSelectAll.setDebouncedClickListener { adapter.toggleSelectAll() }
         binding.folderSend.setDebouncedClickListener { sendSelected() }
         setupColors()

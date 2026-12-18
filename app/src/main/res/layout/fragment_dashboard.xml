@@ -53,17 +53,6 @@
                         android:textSize="@dimen/normal_text_size"
                         tools:text="admin · Acme" />
                 </LinearLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/dashboard_sign_out"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minHeight="36dp"
-                    android:text="@string/dash_sign_out"
-                    android:textSize="@dimen/normal_text_size" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButtonToggleGroup

@@ -7,15 +7,11 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
-import org.fossify.commons.extensions.setDebouncedClickListener
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.activities.LoginActivity
 import org.fossify.voicerecorder.databinding.FragmentDashboardBinding
@@ -46,14 +42,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
     override fun onFinishInflate() {
         super.onFinishInflate()
         binding = FragmentDashboardBinding.bind(this)
-        val content = binding.dashboardScrollContent
-        val basePaddingTop = content.paddingTop
-        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
-            view.updatePadding(top = basePaddingTop + top)
-            insets
-        }
-        ViewCompat.requestApplyInsets(content)
     }
 
     override fun onAttachedToWindow() {
@@ -69,7 +57,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
                 load()
             }
         }
-        binding.dashboardSignOut.setDebouncedClickListener { signOut() }
         binding.dashboardStatus.setOnClickListener { load() }
         setupColors()
         load()
@@ -89,7 +76,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
             binding.dashboardHello, binding.dashboardRole, binding.dashboardStatus, binding.dashboardTrendTitle,
             binding.dashboardTrendSub, binding.dashboardSplitTitle,
             binding.dashboardSplitSub, binding.dashboardDonutTotal, binding.dashboardDonutLabel,
-            binding.dashboardAgentsTitle, binding.dashboardAgentsEmpty, binding.dashboardSignOut
+            binding.dashboardAgentsTitle, binding.dashboardAgentsEmpty
         ).forEach { it.setTextColor(textColor) }
         listOf(
             binding.dashboardKpiCalls, binding.dashboardKpiScore,
@@ -362,10 +349,6 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         binding.dashboardLoading.beGone()
         binding.dashboardStatus.setText(messageRes)
         binding.dashboardStatus.beVisible()
-    }
-
-    private fun signOut() {
-        ConversaApi.logout(context) { goToLogin() }
     }
 
     private fun goToLogin() {
