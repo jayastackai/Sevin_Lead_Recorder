@@ -20,6 +20,7 @@ import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.ConversaApi
 import org.fossify.voicerecorder.helpers.ConversaException
 import org.fossify.voicerecorder.helpers.ConversaUser
+import org.fossify.voicerecorder.helpers.stringOrEmpty
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -202,8 +203,8 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         for (index in 0 until count) {
             val agent = agents?.optJSONObject(index) ?: continue
             val row = ItemDashboardAgentBinding.inflate(inflater, binding.dashboardAgents, false)
-            row.agentName.text = agent.optString(nameKey)
-            row.agentTeam.text = agent.optString(subKey)
+            row.agentName.text = agent.stringOrEmpty(nameKey)
+            row.agentTeam.text = agent.stringOrEmpty(subKey)
             row.agentCalls.text = context.getString(R.string.dash_agent_calls, agent.optInt(callsKey))
             val score = agent.optDouble("avgScore", 0.0)
             row.agentScore.text = if (score > 0) {

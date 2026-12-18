@@ -27,6 +27,7 @@ import org.fossify.voicerecorder.helpers.ConversaApi
 import org.fossify.voicerecorder.helpers.ConversaException
 import org.fossify.voicerecorder.helpers.ConversaUser
 import org.fossify.voicerecorder.helpers.WebhookUploader
+import org.fossify.voicerecorder.helpers.stringOrEmpty
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -182,17 +183,18 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
         val id = call.optLong("id")
         val row = ItemCallBinding.inflate(inflater, binding.libraryCalls, false)
         val textColor = context.getProperTextColor()
-        row.callName.text = listOf("customerName", "compactCallId", "title")
-            .map { call.optString(it) }.firstOrNull { it.isNotEmpty() } ?: "#$id"
+        row.callName.text = listOf("customerName", "customerNumber", "compactCallId", "enterpriseCallId", "title")
+            .map { call.stringOrEmpty(it) }.firstOrNull { it.isNotEmpty() } ?: "CALL-$id"
         row.callInfo.text = listOf(
-            call.optString("agentName").ifEmpty { context.getString(R.string.lib_unassigned_agent) },
-            formatDate(call.optString("date")),
+            listOf("agentName", "externalName").map { call.stringOrEmpty(it) }.firstOrNull { it.isNotEmpty() }
+                ?: context.getString(R.string.lib_unassigned_agent),
+            formatDate(call.stringOrEmpty("date")),
             formatDuration(call.optInt("durationSeconds"))
         ).filter { it.isNotEmpty() }.joinToString(" · ")
         row.callName.setTextColor(textColor)
         row.callInfo.setTextColor(textColor)
         row.callPlay.setColorFilter(context.getProperPrimaryColor())
-        bindStatus(row, call.optString("status"))
+        bindStatus(row, call.stringOrEmpty("status"))
         row.callPlay.setOnClickListener { togglePlay(id) }
         rows[id] = row
         binding.libraryCalls.addView(row.root)
@@ -231,7 +233,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
                 return@get
             }
 
-            result.onSuccess { prepare(id, request, it.optString("audioUrl")) }.onFailure {
+            result.onSuccess { prepare(id, request, it.stringOrEmpty("audioUrl")) }.onFailure {
                 playFailed(it.message ?: context.getString(R.string.lib_play_error))
             }
         }

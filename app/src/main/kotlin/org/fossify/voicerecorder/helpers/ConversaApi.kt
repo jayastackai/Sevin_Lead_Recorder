@@ -14,6 +14,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+/** Reads a text field. A missing or null value gives "", where JSONObject.optString would give the text "null". */
+fun JSONObject.stringOrEmpty(key: String): String = if (isNull(key)) "" else optString(key)
+
 /** An error from the Audit AI platform. [message] is safe to show to the user. */
 class ConversaException(val status: Int, val code: String, override val message: String) : Exception(message)
 
