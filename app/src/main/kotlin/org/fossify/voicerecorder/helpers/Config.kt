@@ -143,20 +143,12 @@ class Config(context: Context) : BaseConfig(context) {
             putString(WEBHOOK_TOKEN_ENCRYPTED, if (webhookToken.isEmpty()) "" else SecureStore.encrypt(webhookToken))
         }
 
-    var webhookUniqueId: String
-        get() = prefs.getString(WEBHOOK_UNIQUE_ID, "")!!
-        set(webhookUniqueId) = prefs.edit { putString(WEBHOOK_UNIQUE_ID, webhookUniqueId) }
-
     /** The Unique ID of the signed-in agent, from the login details. Empty when the platform did not give one. */
     val loginUniqueId: String
         get() = ConversaUser.fromJson(conversaUser)?.uniqueId.orEmpty()
 
-    /** The Unique ID sent with recordings: the signed-in agent's own, else the one typed in CRM connect. */
-    val effectiveUniqueId: String
-        get() = loginUniqueId.ifEmpty { webhookUniqueId }
-
     val isWebhookConfigured: Boolean
-        get() = webhookUrl.isNotEmpty() && webhookToken.isNotEmpty() && effectiveUniqueId.isNotEmpty()
+        get() = webhookUrl.isNotEmpty() && webhookToken.isNotEmpty()
 
     fun clearWebhook() {
         prefs.edit {

@@ -118,6 +118,10 @@ object WebhookUploader {
             throw IOException(context.getString(R.string.crm_not_connected))
         }
 
+        if (config.loginUniqueId.isEmpty()) {
+            throw IOException(context.getString(R.string.webhook_no_unique_id))
+        }
+
         val connection = URL(config.webhookUrl).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
@@ -132,7 +136,7 @@ object WebhookUploader {
             val customer = meta ?: CallRecordingInfo.metaFromFileName(fileName)
             val agentName = ConversaUser.fromJson(config.conversaUser)?.name.orEmpty()
             val fields = linkedMapOf(
-                FIELD_UNIQUE_ID to config.effectiveUniqueId,
+                FIELD_UNIQUE_ID to config.loginUniqueId,
                 FIELD_AGENT_NAME to agentName.take(MAX_NAME_LENGTH),
                 FIELD_CUSTOMER_NAME to customer.customerName.take(MAX_NAME_LENGTH),
                 FIELD_CUSTOMER_PHONE to customer.customerPhone.take(MAX_PHONE_LENGTH)
