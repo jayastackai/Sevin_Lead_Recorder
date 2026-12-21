@@ -1,6 +1,7 @@
 package org.fossify.voicerecorder.fragments
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.util.AttributeSet
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -17,6 +18,7 @@ import org.fossify.voicerecorder.helpers.WebhookUploader
  * CRM connect tab: the user pastes the CRM webhook URL and Integration Token.
  * Recordings from the Folder tab are sent there.
  */
+@Suppress("TooManyFunctions")
 class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
     MyViewPagerFragment(context, attributeSet) {
 
@@ -54,6 +56,21 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         binding.crmConnectedInfo.setTextColor(textColor)
         binding.crmEdit.setTextColor(textColor)
         binding.crmDisconnect.setTextColor(textColor)
+        setupInputColors(textColor)
+    }
+
+    /** The fields use dark text and a dark gray hint, so they stay readable on the light background. */
+    private fun setupInputColors(textColor: Int) {
+        val hintColor = ColorStateList.valueOf(HINT_COLOR)
+        listOf(binding.webhookUrl, binding.webhookToken).forEach {
+            it.setTextColor(textColor)
+            it.setHintTextColor(hintColor)
+        }
+        listOf(binding.webhookUrlLayout, binding.webhookTokenLayout).forEach {
+            it.defaultHintTextColor = hintColor
+            it.hintTextColor = hintColor
+            it.placeholderTextColor = hintColor
+        }
     }
 
     /** Fills the fields from the saved values. The token is never shown again, only its saved state. */
@@ -108,3 +125,5 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         showSaved()
     }
 }
+
+private const val HINT_COLOR = 0xFF475569.toInt()
