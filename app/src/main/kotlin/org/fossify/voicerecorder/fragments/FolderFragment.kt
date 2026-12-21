@@ -15,6 +15,7 @@ import org.fossify.voicerecorder.adapters.FolderAudioAdapter
 import org.fossify.voicerecorder.databinding.FragmentFolderBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.CallFolderHelper
+import org.fossify.voicerecorder.helpers.CallMeta
 import org.fossify.voicerecorder.helpers.CallRecordingInfo
 import org.fossify.voicerecorder.helpers.FolderAudioPlayer
 import org.fossify.voicerecorder.helpers.WebhookUploader
@@ -213,7 +214,12 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         }
 
         adapter.setStatus(file.uri, SEND_SENDING)
-        WebhookUploader.send(context, file.uri.toUri(), file.name) { result ->
+        WebhookUploader.send(
+            context,
+            file.uri.toUri(),
+            file.name,
+            CallMeta(file.number, file.contactName)
+        ) { result ->
             var message: String? = null
             result.onSuccess {
                 context.config.sentCallFiles = context.config.sentCallFiles + file.uri

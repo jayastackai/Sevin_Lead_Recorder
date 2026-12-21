@@ -28,7 +28,9 @@ data class ConversaUser(
     val role: String,
     val organization: String,
     val verticals: List<String> = emptyList(),
-    val teamVertical: String = ""
+    val teamVertical: String = "",
+    /** The agent's Unique ID in Conversa IQ, which the CRM webhook uses to match recordings to the agent. */
+    val uniqueId: String = ""
 ) {
     /** The call type of the user's own team, or else the organisation's first one. */
     val callType get() = teamVertical.ifEmpty { verticals.firstOrNull().orEmpty() }
@@ -49,6 +51,7 @@ data class ConversaUser(
         .put("organization", organization)
         .put("verticals", JSONArray(verticals))
         .put("teamVertical", teamVertical)
+        .put("uniqueId", uniqueId)
         .toString()
 
     companion object {
@@ -68,7 +71,8 @@ data class ConversaUser(
                 json.optString("role"),
                 json.optString("organization"),
                 parseVerticals(json.optJSONArray("verticals")),
-                json.optString("teamVertical")
+                json.optString("teamVertical"),
+                json.optString("uniqueId")
             )
         } catch (e: JSONException) {
             null
@@ -154,7 +158,8 @@ object ConversaApi {
                 role = json.optString("role"),
                 organization = json.optJSONObject("client")?.optString("name").orEmpty(),
                 verticals = ConversaUser.parseVerticals(json.optJSONObject("client")?.optJSONArray("verticals")),
-                teamVertical = json.optJSONObject("team")?.stringOrEmpty("vertical").orEmpty()
+                teamVertical = json.optJSONObject("team")?.stringOrEmpty("vertical").orEmpty(),
+                uniqueId = json.stringOrEmpty("uniqueId").trim()
             )
             appContext.config.conversaUser = user.toJson()
             user
@@ -178,10 +183,19 @@ object ConversaApi {
                 result.map { data ->
                     val verticals = ConversaUser.parseVerticals(data.optJSONObject("client")?.optJSONArray("verticals"))
                     val teamVertical = data.optJSONObject("team")?.stringOrEmpty("vertical").orEmpty()
-                    user.copy(verticals = verticals, teamVertical = teamVertical)
+                    val uniqueId = data.stringOrEmpty("uniqueId").trim().ifEmpty { user.uniqueId }
+                    user.copy(verticals = verticals, teamVertical = teamVertical, uniqueId = uniqueId)
                         .also { context.config.conversaUser = it.toJson() }
                 }
             )
+        }
+    }
+
+    /** Older saved sign-ins do not have the agent's Unique ID yet, so it is fetched from the profile. */
+    fun ensureUniqueId(context: Context) {
+        val user = ConversaUser.fromJson(context.config.conversaUser) ?: return
+        if (user.uniqueId.isEmpty()) {
+            refreshProfile(context, user) { }
         }
     }
 

@@ -64,6 +64,9 @@ object CallRecordingInfo {
         }
     }
 
+    /** The customer's number and saved name that the file name carries, for recordings with no other source. */
+    fun metaFromFileName(fileName: String): CallMeta = parse(fileName).let { CallMeta(it.number, it.label) }
+
     private fun parse(fileName: String): Parsed {
         val base = fileName.substringBeforeLast('.')
         val stamp = TIMESTAMP.find(base)

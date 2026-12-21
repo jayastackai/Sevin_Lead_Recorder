@@ -81,6 +81,7 @@ class MainActivity : SimpleActivity() {
         setContentView(binding.root)
         appLaunched(BuildConfig.APPLICATION_ID)
         setupOptionsMenu()
+        ConversaApi.ensureUniqueId(this)
         refreshMenuItems()
         binding.mainMore.setOnClickListener { showMoreMenu(it) }
         // the top bar sits under the status bar, so it takes the status bar's height as extra top padding

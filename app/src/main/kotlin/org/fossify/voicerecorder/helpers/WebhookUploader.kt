@@ -21,10 +21,13 @@ class WebhookHttpException(val status: Int, message: String) : IOException(messa
 /** What the CRM answered after it accepted a recording. [queued] false means saved but not queued. */
 data class WebhookOutcome(val callId: String, val queued: Boolean)
 
+/** What is known about the customer of a call. Empty values are not sent. */
+data class CallMeta(val customerPhone: String = "", val customerName: String = "")
+
 /**
  * Sends a call recording to the Conversa IQ CRM webhook (POST /api/integration/crm/webhook/{orgId}) as a
- * multipart upload. The Unique ID is the one saved in CRM connect. The Integration Token is sent only in the
- * Authorization header.
+ * multipart upload with the agent's Unique ID (from the login details, else CRM connect), the agent's name and
+ * the customer's number and name. The Integration Token is sent only in the Authorization header.
  */
 @Suppress("TooManyFunctions")
 object WebhookUploader {
@@ -41,6 +44,11 @@ object WebhookUploader {
     private const val HTTP_TOO_LARGE = 413
     private const val BOUNDARY = "FossifyVoiceRecorderWebhookBoundary"
     private const val FIELD_UNIQUE_ID = "uniqueId"
+    private const val FIELD_AGENT_NAME = "agentName"
+    private const val FIELD_CUSTOMER_NAME = "customerName"
+    private const val FIELD_CUSTOMER_PHONE = "customerPhone"
+    private const val MAX_NAME_LENGTH = 200
+    private const val MAX_PHONE_LENGTH = 32
     private const val FIELD_FILE = "file"
     private const val WEBHOOK_PATH_PREFIX = "/api/integration/crm/webhook/"
     private val BEARER_PREFIX = Regex("^(authorization\\s*:\\s*)?bearer\\s+", RegexOption.IGNORE_CASE)
@@ -82,11 +90,17 @@ object WebhookUploader {
 
     /** Uploads [uri] on a background thread and reports on the main thread. */
     @Suppress("TooGenericExceptionCaught")
-    fun send(context: Context, uri: Uri, fileName: String, callback: (Result<WebhookOutcome>) -> Unit) {
+    fun send(
+        context: Context,
+        uri: Uri,
+        fileName: String,
+        meta: CallMeta? = null,
+        callback: (Result<WebhookOutcome>) -> Unit
+    ) {
         val appContext = context.applicationContext
         ensureBackgroundThread {
             val result = try {
-                Result.success(post(appContext, uri, fileName))
+                Result.success(post(appContext, uri, fileName, meta))
             } catch (e: Exception) {
                 Result.failure(e)
             }
@@ -95,9 +109,10 @@ object WebhookUploader {
     }
 
     /** Uploads [uri] on the calling thread, which must not be the main thread. */
-    fun sendNow(context: Context, uri: Uri, fileName: String): WebhookOutcome = post(context, uri, fileName)
+    fun sendNow(context: Context, uri: Uri, fileName: String, meta: CallMeta? = null): WebhookOutcome =
+        post(context, uri, fileName, meta)
 
-    private fun post(context: Context, uri: Uri, fileName: String): WebhookOutcome {
+    private fun post(context: Context, uri: Uri, fileName: String, meta: CallMeta?): WebhookOutcome {
         val config = context.config
         if (!config.isWebhookConfigured) {
             throw IOException(context.getString(R.string.crm_not_connected))
@@ -114,19 +129,39 @@ object WebhookUploader {
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$BOUNDARY")
             connection.setRequestProperty("Authorization", "Bearer ${config.webhookToken}")
             connection.setRequestProperty("Accept", "application/json")
-            connection.outputStream.use { writeBody(context, it, uri, fileName, config.webhookUniqueId) }
+            val customer = meta ?: CallRecordingInfo.metaFromFileName(fileName)
+            val agentName = ConversaUser.fromJson(config.conversaUser)?.name.orEmpty()
+            val fields = linkedMapOf(
+                FIELD_UNIQUE_ID to config.effectiveUniqueId,
+                FIELD_AGENT_NAME to agentName.take(MAX_NAME_LENGTH),
+                FIELD_CUSTOMER_NAME to customer.customerName.take(MAX_NAME_LENGTH),
+                FIELD_CUSTOMER_PHONE to customer.customerPhone.take(MAX_PHONE_LENGTH)
+            )
+            connection.outputStream.use { writeBody(context, it, uri, fileName, fields) }
             return readResponse(context, connection)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun writeBody(context: Context, output: OutputStream, uri: Uri, fileName: String, uniqueId: String) {
-        output.write("--$BOUNDARY\r\n".toByteArray())
-        output.write("Content-Disposition: form-data; name=\"$FIELD_UNIQUE_ID\"\r\n".toByteArray())
-        output.write("Content-Type: text/plain; charset=UTF-8\r\n\r\n".toByteArray())
-        output.write(uniqueId.toByteArray(Charsets.UTF_8))
-        output.write("\r\n".toByteArray())
+    private fun writeBody(
+        context: Context,
+        output: OutputStream,
+        uri: Uri,
+        fileName: String,
+        fields: Map<String, String>
+    ) {
+        for ((name, value) in fields) {
+            if (value.isBlank()) {
+                continue
+            }
+
+            output.write("--$BOUNDARY\r\n".toByteArray())
+            output.write("Content-Disposition: form-data; name=\"$name\"\r\n".toByteArray())
+            output.write("Content-Type: text/plain; charset=UTF-8\r\n\r\n".toByteArray())
+            output.write(value.trim().toByteArray(Charsets.UTF_8))
+            output.write("\r\n".toByteArray())
+        }
 
         val safeName = fileName.replace(Regex("[\"\\r\\n]"), "_")
         val mimeType = MIME_TYPES[safeName.substringAfterLast('.', "").lowercase()] ?: "application/octet-stream"

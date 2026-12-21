@@ -61,7 +61,11 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         val config = context.config
         binding.webhookUrl.setText(config.webhookUrl)
         binding.webhookToken.setText("")
-        binding.webhookUniqueId.setText(config.webhookUniqueId)
+        binding.webhookUniqueId.setText(config.effectiveUniqueId)
+        val fromLogin = config.loginUniqueId.isNotEmpty()
+        binding.webhookUniqueId.isEnabled = !fromLogin
+        binding.webhookUniqueIdLayout.helperText =
+            if (fromLogin) context.getString(R.string.webhook_unique_id_from_login) else null
         val hasToken = config.webhookToken.isNotEmpty()
         binding.webhookTokenLayout.hint = context.getString(
             if (hasToken) R.string.webhook_token_saved else R.string.webhook_token
@@ -72,7 +76,7 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         binding.crmConnectedInfo.text = context.getString(
             R.string.webhook_connected_info,
             Uri.parse(config.webhookUrl).host.orEmpty(),
-            config.webhookUniqueId
+            config.effectiveUniqueId
         )
         showForm(!config.isWebhookConfigured)
     }
@@ -87,7 +91,7 @@ class CrmConnectFragment(context: Context, attributeSet: AttributeSet) :
         val config = context.config
         val url = WebhookUploader.normalizeUrl(binding.webhookUrl.value)
         val token = WebhookUploader.normalizeToken(binding.webhookToken.value).ifEmpty { config.webhookToken }
-        val uniqueId = binding.webhookUniqueId.value.trim()
+        val uniqueId = config.loginUniqueId.ifEmpty { binding.webhookUniqueId.value.trim() }
 
         binding.webhookUrlLayout.error = errorIf(url == null, R.string.webhook_url_invalid)
         binding.webhookTokenLayout.error = errorIf(token.isEmpty(), R.string.webhook_token_missing)
