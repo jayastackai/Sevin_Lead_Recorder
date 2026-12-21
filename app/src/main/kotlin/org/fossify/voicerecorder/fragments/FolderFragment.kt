@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.AttributeSet
 import androidx.core.net.toUri
+import androidx.core.widget.doAfterTextChanged
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
@@ -82,6 +83,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         binding.folderList.adapter = adapter
         binding.folderSelectAll.setDebouncedClickListener { adapter.toggleSelectAll() }
         binding.folderCancel.setDebouncedClickListener { adapter.clearSelection() }
+        binding.folderSearch.doAfterTextChanged { onSearchTextChanged(it?.toString().orEmpty().trim()) }
         binding.folderSend.setDebouncedClickListener { sendSelected() }
         setupColors()
         loadFolder()
@@ -132,6 +134,8 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
     private fun setupColors() {
         val textColor = context.getProperTextColor()
         binding.folderPlaceholder.setTextColor(textColor)
+        binding.folderSearch.setTextColor(textColor)
+        binding.folderSearchIcon.setColorFilter(context.getProperPrimaryColor())
         binding.folderLoading.setIndicatorColor(context.getProperPrimaryColor())
         adapter.updateTextColor(textColor)
     }

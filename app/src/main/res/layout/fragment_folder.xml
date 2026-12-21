@@ -6,6 +6,43 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <LinearLayout
+        android:id="@+id/folder_search_box"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/normal_margin"
+        android:layout_marginTop="@dimen/normal_margin"
+        android:layout_marginEnd="@dimen/normal_margin"
+        android:background="@drawable/bg_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/normal_margin"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <EditText
+            android:id="@+id/folder_search"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:autofillHints="name"
+            android:background="@null"
+            android:hint="@string/folder_search_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:minHeight="40dp"
+            android:textColorHint="#FF94A3B8"
+            android:textSize="@dimen/normal_text_size" />
+
+        <ImageView
+            android:id="@+id/folder_search_icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/lib_search"
+            android:padding="9dp"
+            android:src="@drawable/ic_search_vector" />
+    </LinearLayout>
+
     <org.fossify.commons.views.MyTextView
         android:id="@+id/folder_placeholder"
         android:layout_width="match_parent"
@@ -18,7 +55,7 @@
         android:textSize="@dimen/bigger_text_size"
         android:textStyle="italic"
         app:layout_constraintBottom_toTopOf="@id/folder_footer"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/folder_search_box" />
 
     <org.fossify.commons.views.MyRecyclerView
         android:id="@+id/folder_list"
@@ -28,7 +65,7 @@
         android:scrollbars="none"
         app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager"
         app:layout_constraintBottom_toTopOf="@id/folder_footer"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/folder_search_box" />
 
     <com.google.android.material.progressindicator.CircularProgressIndicator
         android:id="@+id/folder_loading"
@@ -39,7 +76,7 @@
         app:layout_constraintBottom_toTopOf="@id/folder_footer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/folder_search_box" />
 
     <LinearLayout
         android:id="@+id/folder_footer"

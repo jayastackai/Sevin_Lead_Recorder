@@ -13,6 +13,7 @@
     <string name="recorder">Recorder</string>
     <string name="player">Player</string>
     <string name="folder">Call logs</string>
+    <string name="folder_search_hint">Search name or number…</string>
     <string name="call_type_incoming">Incoming</string>
     <string name="call_type_outgoing">Outgoing</string>
     <string name="call_type_missed">Missed</string>

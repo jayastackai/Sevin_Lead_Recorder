@@ -342,13 +342,12 @@ class MainActivity : SimpleActivity() {
         binding.mainMore.setColorFilter(textColor)
     }
 
-    /** The three-dot menu: Folder, CRM connect, Settings, About and Sign out. */
+    /** The three-dot menu: CRM connect, Settings, About and Sign out. */
     private fun showMoreMenu(anchor: View) {
         PopupMenu(ContextThemeWrapper(this, R.style.AuditAiPopupTheme), anchor).apply {
             inflate(R.menu.menu_main_more)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
-                    R.id.menu_folder -> startActivity(Intent(this@MainActivity, FolderActivity::class.java))
                     R.id.menu_crm_connect -> startActivity(Intent(this@MainActivity, CrmConnectActivity::class.java))
                     R.id.settings -> launchSettings()
                     R.id.about -> launchAbout()

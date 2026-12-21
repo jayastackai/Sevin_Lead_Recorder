@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:id="@+id/menu_folder"
-        android:title="@string/folder" />
-    <item
         android:id="@+id/menu_crm_connect"
         android:title="@string/crm_connect" />
     <item
