@@ -210,15 +210,17 @@ class MainActivity : SimpleActivity() {
         }
     }
 
+    /**
+     * The top search bar is not used: every tab has its own header with a single three-dot menu.
+     * Collapse the bar instead of using GONE, since a GONE view keeps its last bounds and the
+     * scrolling-view behavior would keep offsetting the page below it.
+     */
+    @Suppress("UNUSED_PARAMETER")
     private fun updateMainMenuVisibility(position: Int) {
-        // only the Folder tab uses the search bar; the other tabs have their own header
-        // Collapse the bar instead of using GONE: a GONE view keeps its last bounds and the
-        // scrolling-view behavior would keep offsetting the page below it.
-        val show = position == getPagerAdapter()?.positionOf(FOLDER_PAGE)
         binding.mainMenu.layoutParams = binding.mainMenu.layoutParams.apply {
-            height = if (show) ViewGroup.LayoutParams.WRAP_CONTENT else 0
+            height = 0
         }
-        binding.mainMenu.visibility = if (show) View.VISIBLE else View.INVISIBLE
+        binding.mainMenu.visibility = View.INVISIBLE
     }
 
     private fun updateMenuColors() {

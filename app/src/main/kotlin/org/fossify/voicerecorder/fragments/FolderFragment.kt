@@ -14,7 +14,6 @@ import org.fossify.voicerecorder.adapters.FolderAudioAdapter
 import org.fossify.voicerecorder.databinding.FragmentFolderBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.CallFolderHelper
-import org.fossify.voicerecorder.interfaces.FolderPickerHost
 import org.fossify.voicerecorder.helpers.WebhookUploader
 import org.fossify.voicerecorder.helpers.SEND_FAILED
 import org.fossify.voicerecorder.helpers.SEND_SENDING
@@ -26,8 +25,8 @@ import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 
 /**
- * Folder tab: the user picks (or lets the app detect) the folder where the phone's call recorder saves
- * its files. Only the audio files in it are listed, and the selected ones are sent to the CRM.
+ * Folder tab: lists the audio files of the folder the user chose in Settings, where the phone's call recorder
+ * saves its files. Only the audio files in it are listed, and the selected ones are sent to the CRM.
  */
 @Suppress("TooManyFunctions")
 class FolderFragment(context: Context, attributeSet: AttributeSet) :
@@ -54,8 +53,6 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
             }
         }
         binding.folderList.adapter = adapter
-        binding.folderChoose.setDebouncedClickListener { (context as? FolderPickerHost)?.launchFolderPicker() }
-        binding.folderAutoDetect.setDebouncedClickListener { (context as? FolderPickerHost)?.launchAutoDetect() }
         binding.folderSelectAll.setDebouncedClickListener { adapter.toggleSelectAll() }
         binding.folderSend.setDebouncedClickListener { sendSelected() }
         setupColors()
@@ -90,8 +87,6 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun setupColors() {
         val textColor = context.getProperTextColor()
-        binding.folderTitle.setTextColor(textColor)
-        binding.folderPath.setTextColor(textColor)
         binding.folderPlaceholder.setTextColor(textColor)
         binding.folderLoading.setIndicatorColor(context.getProperPrimaryColor())
         adapter.updateTextColor(textColor)
@@ -102,13 +97,11 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         if (treeUri == null) {
             binding.folderLoading.hide()
             allFiles = emptyList()
-            binding.folderPath.setText(R.string.call_folder_none)
             showPlaceholder(R.string.call_folder_pick_hint)
             showFiles()
             return
         }
 
-        binding.folderPath.text = CallFolderHelper.displayPath(treeUri)
         binding.folderLoading.show()
         ensureBackgroundThread {
             val files = CallFolderHelper.listAudio(context, treeUri)

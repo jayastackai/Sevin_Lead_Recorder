@@ -21,7 +21,7 @@
     <string name="call_folder_not_detected">No call recordings folder found. Choose it manually.</string>
     <string name="call_folder_no_audio">No audio files in this folder</string>
     <string name="call_folder_unreadable">Cannot read this folder. Choose it again.</string>
-    <string name="call_folder_pick_hint">Choose the folder where your phone saves call recordings</string>
+    <string name="call_folder_pick_hint">Choose the folder where your phone saves call recordings in Settings</string>
     <string name="send_to_crm_count">Send to CRM (%1$d)</string>
     <string name="call_file_sending">Sending…</string>
     <string name="call_file_sent">Sent</string>

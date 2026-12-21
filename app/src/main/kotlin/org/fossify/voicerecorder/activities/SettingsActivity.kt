@@ -1,8 +1,13 @@
 package org.fossify.voicerecorder.activities
 
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.media.MediaRecorder
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import org.fossify.commons.dialogs.ChangeDateTimeFormatDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
@@ -32,6 +37,7 @@ import org.fossify.voicerecorder.extensions.getAllRecordings
 import org.fossify.voicerecorder.extensions.hasRecordings
 import org.fossify.voicerecorder.extensions.launchFolderPicker
 import org.fossify.voicerecorder.helpers.AutoSendHelper
+import org.fossify.voicerecorder.helpers.CallFolderHelper
 import org.fossify.voicerecorder.helpers.BITRATES
 import org.fossify.voicerecorder.helpers.DEFAULT_BITRATE
 import org.fossify.voicerecorder.helpers.DEFAULT_SAMPLING_RATE
@@ -49,6 +55,22 @@ import kotlin.system.exitProcess
 class SettingsActivity : SimpleActivity() {
     private var recycleBinContentSize = 0
     private lateinit var binding: ActivitySettingsBinding
+
+    private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted ->
+        if (granted) detectAndPickCallFolder() else launchCallFolderPicker()
+    }
+
+    private val callFolderPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            config.callFolderUri = uri.toString()
+            setupCallFolder()
+            EventBus.getDefault().post(Events.CallFolderSelected())
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +91,7 @@ class SettingsActivity : SimpleActivity() {
         setupLanguage()
         setupChangeDateTimeFormat()
         setupSaveRecordingsFolder()
+        setupCallFolder()
         setupFilenamePattern()
         setupApiEndpoint()
         setupExtension()
@@ -169,6 +192,57 @@ class SettingsActivity : SimpleActivity() {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun setupCallFolder() {
+        val treeUri = CallFolderHelper.fromConfig(this, config.callFolderUri)
+        binding.settingsCallFolder.text = if (treeUri == null) {
+            getString(R.string.call_folder_none)
+        } else {
+            CallFolderHelper.displayPath(treeUri)
+        }
+
+        binding.settingsCallFolderHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(CALL_FOLDER_AUTO_DETECT, getString(R.string.call_folder_auto_detect)),
+                RadioItem(CALL_FOLDER_CHOOSE, getString(R.string.call_folder_choose))
+            )
+            RadioGroupDialog(this, items, -1) {
+                if (it == CALL_FOLDER_AUTO_DETECT) launchCallFolderAutoDetect() else launchCallFolderPicker()
+            }
+        }
+    }
+
+    private fun launchCallFolderPicker(initialFolder: Uri? = null) {
+        try {
+            callFolderPickerLauncher.launch(initialFolder)
+        } catch (ignored: ActivityNotFoundException) {
+            toast(org.fossify.commons.R.string.no_app_found)
+        }
+    }
+
+    private fun launchCallFolderAutoDetect() {
+        val permission = if (isTiramisuPlus()) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            detectAndPickCallFolder()
+        } else {
+            audioPermissionLauncher.launch(permission)
+        }
+    }
+
+    private fun detectAndPickCallFolder() {
+        ensureBackgroundThread {
+            val hint = CallFolderHelper.detectFolderHint(this)
+            runOnUiThread {
+                toast(if (hint != null) R.string.call_folder_detected else R.string.call_folder_not_detected)
+                launchCallFolderPicker(hint)
             }
         }
     }
@@ -432,3 +506,6 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 }
+
+private const val CALL_FOLDER_AUTO_DETECT = 1
+private const val CALL_FOLDER_CHOOSE = 2

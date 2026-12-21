@@ -21,11 +21,19 @@ class ViewPagerAdapter(
         const val FOLDER_PAGE = 3
         const val CRM_PAGE = 4
 
-        /** Admins and managers also get the Agents tab. */
+        /**
+         * Admins and managers also get the Agents tab; agents get the Folder tab next to the Call Library.
+         * CRM connect opens from the three-dot menu instead.
+         */
         fun pagesFor(role: String): List<Int> {
             val withAgents = role.uppercase() in setOf("ADMIN", "MANAGER")
-            // Folder and CRM connect open from the three-dot menu instead
-            return listOfNotNull(DASHBOARD_PAGE, LIBRARY_PAGE, AGENTS_PAGE.takeIf { withAgents })
+            val withFolder = role.uppercase() == "AGENT"
+            return listOfNotNull(
+                DASHBOARD_PAGE,
+                LIBRARY_PAGE,
+                FOLDER_PAGE.takeIf { withFolder },
+                AGENTS_PAGE.takeIf { withAgents }
+            )
         }
     }
 
