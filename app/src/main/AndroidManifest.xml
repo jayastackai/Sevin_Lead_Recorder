@@ -92,6 +92,12 @@
         </activity>
 
         <activity
+            android:name=".activities.AboutActivity"
+            android:exported="false"
+            android:label="@string/about_title"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
             android:name=".activities.SettingsActivity"
             android:configChanges="orientation"
             android:exported="false"

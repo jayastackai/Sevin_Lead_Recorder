@@ -190,6 +190,12 @@
     <string name="microphone_mode_voice_performance">Voice performance (low-latency)</string>
     <string name="microphone_mode_voice_recognition">Voice recognition</string>
     <string name="microphone_mode_unprocessed">Unprocessed (raw)</string>
+    <string name="about_title">About</string>
+    <string name="about_support">Support</string>
+    <string name="about_faq">Frequently asked questions</string>
+    <string name="about_other">Other</string>
+    <string name="about_licenses">Third-party licenses</string>
+    <string name="about_version">Version %s</string>
     <!-- FAQ -->
     <string name="faq_1_title">Can I hide the notification icon during recording?</string>
     <string name="faq_1_text">Well, it depends. While you use your device it is no longer possible to fully hide the notifications of apps like this.
