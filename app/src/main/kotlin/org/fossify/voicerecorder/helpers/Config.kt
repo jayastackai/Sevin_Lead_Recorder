@@ -99,6 +99,38 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(AUTO_SEND_LEAD_AUDIO, false)
         set(autoSendLeadAudio) = prefs.edit { putBoolean(AUTO_SEND_LEAD_AUDIO, autoSendLeadAudio) }
 
+    /** The Audit AI session cookies. They are stored encrypted and never written to plain preferences. */
+    var conversaCookies: String
+        get() = SecureStore.decrypt(prefs.getString(CONVERSA_COOKIES_ENCRYPTED, "")!!).orEmpty()
+        set(conversaCookies) = prefs.edit {
+            putString(
+                CONVERSA_COOKIES_ENCRYPTED,
+                if (conversaCookies.isEmpty()) "" else SecureStore.encrypt(conversaCookies)
+            )
+        }
+
+    /** The Audit AI server address, for example a local server shared through ngrok. */
+    var conversaOrigin: String
+        get() = prefs.getString(CONVERSA_ORIGIN, ConversaApi.DEFAULT_ORIGIN)!!
+        set(conversaOrigin) = prefs.edit { putString(CONVERSA_ORIGIN, conversaOrigin) }
+
+    /** The signed-in user as JSON, stored encrypted. */
+    var conversaUser: String
+        get() = SecureStore.decrypt(prefs.getString(CONVERSA_USER_ENCRYPTED, "")!!).orEmpty()
+        set(conversaUser) = prefs.edit {
+            putString(CONVERSA_USER_ENCRYPTED, if (conversaUser.isEmpty()) "" else SecureStore.encrypt(conversaUser))
+        }
+
+    val isLoggedIn: Boolean
+        get() = conversaCookies.isNotEmpty() && conversaUser.isNotEmpty()
+
+    fun clearSession() {
+        prefs.edit {
+            remove(CONVERSA_COOKIES_ENCRYPTED)
+            remove(CONVERSA_USER_ENCRYPTED)
+        }
+    }
+
     /** The CRM webhook address: POST /api/integration/crm/webhook/{orgId}. */
     var webhookUrl: String
         get() = prefs.getString(WEBHOOK_URL, "")!!

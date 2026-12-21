@@ -80,6 +80,11 @@
             android:theme="@style/SplashTheme" />
 
         <activity
+            android:name=".activities.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".activities.MainActivity"
             android:configChanges="orientation|screenSize"
             android:exported="true"
@@ -105,6 +110,21 @@
             android:label="@string/crm_scan_qr"
             android:screenOrientation="portrait"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <activity
+            android:name=".activities.FolderActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/folder"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".activities.CrmConnectActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/crm_connect"
+            android:parentActivityName=".activities.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".activities.TrashActivity"

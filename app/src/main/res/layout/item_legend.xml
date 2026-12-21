@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="@dimen/small_margin"
+    android:paddingBottom="@dimen/small_margin">
+
+    <View
+        android:id="@+id/legend_dot"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:background="@drawable/ic_status_dot" />
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/legend_label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/medium_margin"
+        android:layout_weight="1"
+        android:maxLines="1"
+        android:textSize="@dimen/normal_text_size"
+        tools:text="Good" />
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/legend_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textSize="@dimen/normal_text_size"
+        android:textStyle="bold"
+        tools:text="7 (54%)" />
+</LinearLayout>

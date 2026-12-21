@@ -16,11 +16,43 @@
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
+        <LinearLayout
+            android:id="@+id/main_top_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="@dimen/small_margin"
+            android:paddingBottom="@dimen/small_margin"
+            android:layout_alignParentTop="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/activity_margin"
+            android:paddingEnd="@dimen/small_margin">
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/main_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/app_name"
+                android:textSize="@dimen/big_text_size"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/main_more"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/main_more_options"
+                android:padding="8dp"
+                android:src="@drawable/ic_three_dots_vector" />
+        </LinearLayout>
+
         <org.fossify.commons.views.MyViewPager
             android:id="@+id/view_pager"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_above="@+id/main_tabs_holder" />
+            android:layout_above="@+id/main_tabs_holder"
+            android:layout_below="@+id/main_top_bar" />
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/main_tabs_holder"

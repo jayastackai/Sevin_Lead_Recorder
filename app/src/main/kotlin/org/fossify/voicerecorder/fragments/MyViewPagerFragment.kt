@@ -14,6 +14,11 @@ abstract class MyViewPagerFragment(context: Context, attributeSet: AttributeSet)
 
     abstract fun onDestroy()
 
+    open fun onPause() {}
+
+    /** Returns true when the page used the back press itself, for example to leave a detail view. */
+    open fun onBackPressed(): Boolean = false
+
     open fun onLoadingStart() {}
 
     open fun onLoadingEnd(recordings: ArrayList<Recording>) {}
