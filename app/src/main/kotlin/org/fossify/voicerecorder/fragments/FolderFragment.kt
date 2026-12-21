@@ -186,8 +186,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         }
 
         if (!context.config.isWebhookConfigured) {
-            val message = context.getString(R.string.crm_not_connected)
-            adapter.selectedItems.forEach { adapter.setStatus(it.uri, SEND_FAILED, message) }
+            adapter.selectedItems.forEach { adapter.setStatus(it.uri, SEND_FAILED) }
             return
         }
 
@@ -208,7 +207,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
 
         val problem = WebhookUploader.validateFile(context, file.name, file.size)
         if (problem != null) {
-            adapter.setStatus(file.uri, SEND_FAILED, problem)
+            adapter.setStatus(file.uri, SEND_FAILED)
             sendNext()
             return
         }
@@ -220,18 +219,12 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
             file.name,
             CallMeta(file.number, file.contactName)
         ) { result ->
-            var message: String? = null
-            result.onSuccess {
+            if (result.isSuccess) {
                 context.config.sentCallFiles = context.config.sentCallFiles + file.uri
                 adapter.deselect(file.uri)
-                if (!it.queued) {
-                    message = context.getString(R.string.webhook_not_queued)
-                }
-            }.onFailure {
-                message = it.message ?: context.getString(R.string.webhook_error_other, 0)
             }
 
-            adapter.setStatus(file.uri, if (result.isSuccess) SEND_SENT else SEND_FAILED, message)
+            adapter.setStatus(file.uri, if (result.isSuccess) SEND_SENT else SEND_FAILED)
             sendNext()
         }
     }

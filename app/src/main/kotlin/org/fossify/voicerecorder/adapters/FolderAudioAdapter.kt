@@ -33,7 +33,6 @@ class FolderAudioAdapter(
     private var items: List<FolderAudio> = emptyList()
     private val selected = LinkedHashSet<String>()
     private val statuses = HashMap<String, Int>()
-    private val messages = HashMap<String, String>()
     private var textColor = 0
     private var draggingUri: String? = null
 
@@ -47,7 +46,6 @@ class FolderAudioAdapter(
         val known = newItems.map { it.uri }.toSet()
         selected.retainAll(known)
         statuses.keys.retainAll(known)
-        messages.keys.retainAll(known)
         sentUris.filter { it in known }.forEach { statuses.putIfAbsent(it, SEND_SENT) }
         notifyDataSetChanged()
         onSelectionChanged()
@@ -79,9 +77,8 @@ class FolderAudioAdapter(
         onSelectionChanged()
     }
 
-    fun setStatus(uri: String, status: Int, message: String? = null) {
+    fun setStatus(uri: String, status: Int) {
         statuses[uri] = status
-        if (message.isNullOrEmpty()) messages.remove(uri) else messages[uri] = message
         val index = items.indexOfFirst { it.uri == uri }
         if (index != -1) {
             notifyItemChanged(index)
@@ -140,8 +137,6 @@ class FolderAudioAdapter(
             binding.folderAudioName.setTextColor(textColor)
             binding.folderAudioInfo.setTextColor(textColor)
             bindStatus(file.uri)
-            binding.folderAudioMessage.text = messages[file.uri].orEmpty()
-            binding.folderAudioMessage.beVisibleIf(messages.containsKey(file.uri))
 
             binding.folderAudioHolder.setOnClickListener {
                 if (!selected.remove(file.uri)) {
