@@ -388,6 +388,26 @@ class MainActivity : SimpleActivity() {
 
         val faqItems = arrayListOf(
             FAQItem(
+                title = R.string.faq_3_title,
+                text = R.string.faq_3_text
+            ),
+            FAQItem(
+                title = R.string.faq_4_title,
+                text = R.string.faq_4_text
+            ),
+            FAQItem(
+                title = R.string.faq_5_title,
+                text = R.string.faq_5_text
+            ),
+            FAQItem(
+                title = R.string.faq_6_title,
+                text = R.string.faq_6_text
+            ),
+            FAQItem(
+                title = R.string.faq_7_title,
+                text = R.string.faq_7_text
+            ),
+            FAQItem(
                 title = R.string.faq_1_title,
                 text = R.string.faq_1_text
             ),

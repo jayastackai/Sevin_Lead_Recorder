@@ -194,6 +194,16 @@
     <string name="faq_1_title">Can I hide the notification icon during recording?</string>
     <string name="faq_1_text">Well, it depends. While you use your device it is no longer possible to fully hide the notifications of apps like this.
         If you check the proper setting item, the app will do its best to hide it. You can hide it on the lockscreen though, if you disable the displaying of sensitive notifications in your device settings.</string>
+    <string name="faq_3_title">Why is my call recording not showing in Call logs?</string>
+    <string name="faq_3_text">Choose the call recordings folder under Settings, Call recordings folder, using Auto-detect or Choose folder. Make sure your phone\'s call recorder is turned on and saving to that folder.</string>
+    <string name="faq_4_title">Why does a call show only a number and no name?</string>
+    <string name="faq_4_text">The name shows only if the contact is saved on your phone and the call log permission is allowed. Otherwise the app shows the number.</string>
+    <string name="faq_5_title">How do I send recordings to Audit AI?</string>
+    <string name="faq_5_text">Connect the webhook URL and Integration Token in CRM connect. Then, in Call logs, press and hold a recording to select it, tick more if you need, and tap Send to CRM.</string>
+    <string name="faq_6_title">Which Unique ID is sent with my recordings, and why can\'t I send?</string>
+    <string name="faq_6_text">Your Unique ID comes from your login. If your account has none, recordings can\'t be sent, so ask your admin to set it in Conversa IQ.</string>
+    <string name="faq_7_title">Why does a recording say Sent but doesn\'t appear as evaluated?</string>
+    <string name="faq_7_text">Sent means the CRM received the file. It still has to be matched to an agent with a team and an evaluation template before it is processed.</string>
     <!--
         Haven't found some strings? There's more at
         https://github.com/FossifyOrg/Commons/tree/master/commons/src/main/res
