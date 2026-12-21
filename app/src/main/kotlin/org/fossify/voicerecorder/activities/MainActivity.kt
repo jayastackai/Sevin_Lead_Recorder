@@ -292,6 +292,9 @@ class MainActivity : SimpleActivity() {
                 binding.viewPager.currentItem = page
                 updateMainMenuVisibility(page)
                 updateBottomTabItemColors(it.customView, true)
+                if (page == getPagerAdapter()?.positionOf(FOLDER_PAGE)) {
+                    askCallLogPermissionOnce { getPagerAdapter()?.onResume() }
+                }
             }
         )
 

@@ -8,12 +8,15 @@ import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.setDebouncedClickListener
+import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.adapters.FolderAudioAdapter
 import org.fossify.voicerecorder.databinding.FragmentFolderBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.CallFolderHelper
+import org.fossify.voicerecorder.helpers.CallRecordingInfo
+import org.fossify.voicerecorder.helpers.FolderAudioPlayer
 import org.fossify.voicerecorder.helpers.WebhookUploader
 import org.fossify.voicerecorder.helpers.SEND_FAILED
 import org.fossify.voicerecorder.helpers.SEND_SENDING
@@ -33,7 +36,30 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
     MyViewPagerFragment(context, attributeSet) {
 
     private lateinit var binding: FragmentFolderBinding
-    private val adapter = FolderAudioAdapter(::updateSelectionState)
+    private val adapter: FolderAudioAdapter = FolderAudioAdapter(
+        ::updateSelectionState,
+        { player.toggle(it.uri) },
+        { player.isPlaying(it) },
+        { player.positionOf(it) },
+        { uri, positionMs -> player.seekTo(uri, positionMs) }
+    )
+    private val progressTicker: Runnable = object : Runnable {
+        override fun run() {
+            player.currentUri?.let { uri ->
+                adapter.updateProgress(uri)
+                postDelayed(this, PROGRESS_INTERVAL_MS)
+            }
+        }
+    }
+    private val player: FolderAudioPlayer = FolderAudioPlayer(
+        context,
+        onChanged = {
+            adapter.refreshPlayback()
+            removeCallbacks(progressTicker)
+            if (player.currentUri != null) post(progressTicker)
+        },
+        onError = { context.toast(R.string.call_folder_play_error) }
+    )
     private var bus: EventBus? = null
     private var allFiles: List<FolderAudio> = emptyList()
     private var searchQuery = ""
@@ -60,6 +86,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(progressTicker)
         unregisterFromBus()
         super.onDetachedFromWindow()
     }
@@ -71,7 +98,12 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         }
     }
 
+    override fun onPause() {
+        player.stop()
+    }
+
     override fun onDestroy() {
+        player.stop()
         unregisterFromBus()
     }
 
@@ -104,7 +136,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
 
         binding.folderLoading.show()
         ensureBackgroundThread {
-            val files = CallFolderHelper.listAudio(context, treeUri)
+            val files = CallFolderHelper.listAudio(context, treeUri)?.let { CallRecordingInfo.enrich(context, it) }
             post { onFilesLoaded(files) }
         }
     }
@@ -126,7 +158,11 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
     }
 
     private fun showFiles() {
-        val shown = allFiles.filter { it.name.contains(searchQuery, ignoreCase = true) }
+        val shown = allFiles.filter { 
+            it.name.contains(searchQuery, ignoreCase = true) ||
+                it.number.contains(searchQuery) ||
+                it.contactName.contains(searchQuery, ignoreCase = true)
+        }
         adapter.setItems(shown, context.config.sentCallFiles)
         binding.folderPlaceholder.beVisibleIf(shown.isEmpty())
         binding.folderList.beVisibleIf(shown.isNotEmpty())
@@ -208,3 +244,5 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         }
     }
 }
+
+private const val PROGRESS_INTERVAL_MS = 300L

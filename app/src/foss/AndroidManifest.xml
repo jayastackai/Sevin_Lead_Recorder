@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lets the Folder tab show the number, name and type of each call. Not in the Play build. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+</manifest>

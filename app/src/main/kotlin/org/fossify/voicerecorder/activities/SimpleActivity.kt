@@ -1,10 +1,37 @@
 package org.fossify.voicerecorder.activities
 
+import android.Manifest
+import androidx.activity.result.contract.ActivityResultContracts
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.helpers.REPOSITORY_NAME
 
 open class SimpleActivity : BaseSimpleActivity() {
+    private var callLogAsked = false
+    private var onCallLogGranted: (() -> Unit)? = null
+
+    private val callLogPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted ->
+        if (granted) onCallLogGranted?.invoke()
+        onCallLogGranted = null
+    }
+
+    /**
+     * Asks once per app start for the call log permission, which lets the Folder tab show the number, name and
+     * type of each call. The permission is only declared in the F-Droid build, so elsewhere the answer is no.
+     */
+    fun askCallLogPermissionOnce(onGranted: () -> Unit) {
+        if (callLogAsked || checkSelfPermission(Manifest.permission.READ_CALL_LOG) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        callLogAsked = true
+        onCallLogGranted = onGranted
+        callLogPermissionLauncher.launch(Manifest.permission.READ_CALL_LOG)
+    }
+
     override fun getAppIconIDs() = arrayListOf(
         R.mipmap.ic_launcher_red,
         R.mipmap.ic_launcher_pink,
