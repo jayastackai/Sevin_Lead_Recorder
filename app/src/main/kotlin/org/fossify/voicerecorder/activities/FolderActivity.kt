@@ -26,7 +26,7 @@ class FolderActivity : SimpleActivity() {
             override fun handleOnBackPressed() {
                 if (binding.folderMenu.isSearchOpen) {
                     binding.folderMenu.closeSearch()
-                } else {
+                } else if (!binding.folderPage.root.onBackPressed()) {
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
                 }

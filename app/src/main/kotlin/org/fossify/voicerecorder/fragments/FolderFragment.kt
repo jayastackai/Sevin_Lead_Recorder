@@ -81,6 +81,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         }
         binding.folderList.adapter = adapter
         binding.folderSelectAll.setDebouncedClickListener { adapter.toggleSelectAll() }
+        binding.folderCancel.setDebouncedClickListener { adapter.clearSelection() }
         binding.folderSend.setDebouncedClickListener { sendSelected() }
         setupColors()
         loadFolder()
@@ -97,6 +98,16 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
         if (!isSending) {
             loadFolder()
         }
+    }
+
+    /** The first back press leaves selection mode. */
+    override fun onBackPressed(): Boolean {
+        if (!adapter.isSelecting) {
+            return false
+        }
+
+        adapter.clearSelection()
+        return true
     }
 
     override fun onPause() {
@@ -174,6 +185,7 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
             return
         }
 
+        binding.folderFooter.beVisibleIf(adapter.isSelecting)
         val count = adapter.selectedItems.size
         binding.folderSend.text = context.getString(R.string.send_to_crm_count, count)
         binding.folderSend.isEnabled = count > 0 && !isSending

@@ -4,11 +4,13 @@ import android.annotation.SuppressLint
 import android.provider.CallLog
 import android.text.format.DateUtils
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.SeekBar
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -38,6 +40,10 @@ class FolderAudioAdapter(
 
     val selectedItems: List<FolderAudio> get() = items.filter { it.uri in selected }
 
+    /** True after a long press, until the selection is emptied or cancelled. Rows then toggle on a tap. */
+    var isSelecting = false
+        private set
+
     private val isAllSelected get() = items.isNotEmpty() && selected.size == items.size
 
     @SuppressLint("NotifyDataSetChanged")
@@ -45,6 +51,7 @@ class FolderAudioAdapter(
         items = newItems
         val known = newItems.map { it.uri }.toSet()
         selected.retainAll(known)
+        isSelecting = isSelecting && selected.isNotEmpty()
         statuses.keys.retainAll(known)
         sentUris.filter { it in known }.forEach { statuses.putIfAbsent(it, SEND_SENT) }
         notifyDataSetChanged()
@@ -72,7 +79,29 @@ class FolderAudioAdapter(
 
     @SuppressLint("NotifyDataSetChanged")
     fun toggleSelectAll() {
-        if (isAllSelected) selected.clear() else selected.addAll(items.map { it.uri })
+        if (isAllSelected) {
+            clearSelection()
+        } else {
+            selected.addAll(items.map { it.uri })
+            notifyDataSetChanged()
+            onSelectionChanged()
+        }
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun clearSelection() {
+        selected.clear()
+        isSelecting = false
+        notifyDataSetChanged()
+        onSelectionChanged()
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    private fun toggle(uri: String) {
+        if (!selected.remove(uri)) {
+            selected.add(uri)
+        }
+        isSelecting = selected.isNotEmpty()
         notifyDataSetChanged()
         onSelectionChanged()
     }
@@ -85,12 +114,11 @@ class FolderAudioAdapter(
         }
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     fun deselect(uri: String) {
         selected.remove(uri)
-        val index = items.indexOfFirst { it.uri == uri }
-        if (index != -1) {
-            notifyItemChanged(index)
-        }
+        isSelecting = isSelecting && selected.isNotEmpty()
+        notifyDataSetChanged()
         onSelectionChanged()
     }
 
@@ -133,17 +161,24 @@ class FolderAudioAdapter(
             binding.folderAudioSeek.thumbTintList = ColorStateList.valueOf(primary)
             binding.folderAudioTime.setTextColor(textColor)
             setupSeekBar(file)
-            binding.folderAudioCheck.isChecked = file.uri in selected
+            val isSelected = file.uri in selected
+            binding.folderAudioCheck.isChecked = isSelected
+            binding.folderAudioCheck.beVisibleIf(isSelecting)
+            binding.folderAudioHolder.setBackgroundColor(
+                if (isSelected) ColorUtils.setAlphaComponent(primary, SELECTED_ALPHA) else Color.TRANSPARENT
+            )
             binding.folderAudioName.setTextColor(textColor)
             binding.folderAudioInfo.setTextColor(textColor)
             bindStatus(file.uri)
 
             binding.folderAudioHolder.setOnClickListener {
-                if (!selected.remove(file.uri)) {
-                    selected.add(file.uri)
+                if (isSelecting) toggle(file.uri)
+            }
+            binding.folderAudioHolder.setOnLongClickListener {
+                if (!isSelecting) {
+                    toggle(file.uri)
                 }
-                notifyItemChanged(bindingAdapterPosition)
-                onSelectionChanged()
+                true
             }
         }
 
@@ -221,3 +256,4 @@ class FolderAudioAdapter(
 
 private const val MS_PER_SECOND = 1000
 private const val PROGRESS = "progress"
+private const val SELECTED_ALPHA = 48
