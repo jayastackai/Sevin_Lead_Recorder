@@ -29,7 +29,7 @@ object CallRecordingInfo {
     private const val COL_DATE = 3
     private const val COL_DURATION = 4
 
-    private val TIMESTAMP = Regex("(\\d{8})[_-]?(\\d{6})")
+    private val TIMESTAMP = Regex("(\\d{8})[_-]?(\\d{6})$")
     private val PAREN_NUMBER = Regex("^(.*?)\\(([+\\d][\\d\\s-]*)\\)")
     private val LOOSE_NUMBER = Regex("\\+?\\d{7,15}")
     private val durations = ConcurrentHashMap<String, Long>()
