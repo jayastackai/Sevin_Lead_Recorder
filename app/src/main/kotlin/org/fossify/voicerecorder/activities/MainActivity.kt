@@ -278,7 +278,7 @@ class MainActivity : SimpleActivity() {
 
         binding.mainTabsHolder.onTabSelectionChanged(
             tabUnselectedAction = {
-                updateBottomTabItemColors(it.customView, false)
+                setTabItemColors(it.customView, false)
                 if (it.position != getPagerAdapter()?.positionOf(FOLDER_PAGE)) {
                     binding.mainMenu.closeSearch()
                 }
@@ -287,7 +287,7 @@ class MainActivity : SimpleActivity() {
                 val page = it.position
                 binding.viewPager.currentItem = page
                 updateMainMenuVisibility(page)
-                updateBottomTabItemColors(it.customView, true)
+                setTabItemColors(it.customView, true)
                 if (page == getPagerAdapter()?.positionOf(FOLDER_PAGE)) {
                     askCallLogPermissionOnce { getPagerAdapter()?.onResume() }
                 }
@@ -323,10 +323,19 @@ class MainActivity : SimpleActivity() {
         else -> R.string.crm_connect
     }
 
+    /** The selected tab uses the accent color. The other tabs are gray, to match the light theme. */
+    private fun setTabItemColors(tab: View?, selected: Boolean) {
+        updateBottomTabItemColors(tab, selected)
+        if (!selected && tab != null) {
+            tab.findViewById<ImageView>(org.fossify.commons.R.id.tab_item_icon)?.setColorFilter(INACTIVE_TAB_COLOR)
+            tab.findViewById<TextView>(org.fossify.commons.R.id.tab_item_label)?.setTextColor(INACTIVE_TAB_COLOR)
+        }
+    }
+
     private fun setupTabColors() {
         val activeTab = binding.viewPager.currentItem
         for (i in 0 until binding.mainTabsHolder.tabCount) {
-            updateBottomTabItemColors(binding.mainTabsHolder.getTabAt(i)?.customView, i == activeTab)
+            setTabItemColors(binding.mainTabsHolder.getTabAt(i)?.customView, i == activeTab)
         }
 
         binding.mainTabsHolder.getTabAt(activeTab)?.select()
@@ -378,3 +387,5 @@ class MainActivity : SimpleActivity() {
         startActivity(Intent(applicationContext, AboutActivity::class.java))
     }
 }
+
+private const val INACTIVE_TAB_COLOR = 0xFF64748B.toInt()
