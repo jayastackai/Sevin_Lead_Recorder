@@ -5,16 +5,13 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.media.MediaRecorder
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import org.fossify.commons.dialogs.ChangeDateTimeFormatDialog
-import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.formatSize
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.humanizePath
 import org.fossify.commons.extensions.toast
@@ -24,7 +21,6 @@ import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.isQPlus
 import org.fossify.commons.helpers.isTiramisuPlus
-import org.fossify.commons.helpers.sumByInt
 import org.fossify.commons.models.RadioItem
 import org.fossify.voicerecorder.R
 import org.fossify.voicerecorder.databinding.ActivitySettingsBinding
@@ -32,8 +28,6 @@ import org.fossify.voicerecorder.dialogs.ApiEndpointDialog
 import org.fossify.voicerecorder.dialogs.FilenamePatternDialog
 import org.fossify.voicerecorder.dialogs.MoveRecordingsDialog
 import org.fossify.voicerecorder.extensions.config
-import org.fossify.voicerecorder.extensions.deleteTrashedRecordings
-import org.fossify.voicerecorder.extensions.getAllRecordings
 import org.fossify.voicerecorder.extensions.hasRecordings
 import org.fossify.voicerecorder.extensions.launchFolderPicker
 import org.fossify.voicerecorder.helpers.AutoSendHelper
@@ -53,7 +47,6 @@ import kotlin.math.abs
 import kotlin.system.exitProcess
 
 class SettingsActivity : SimpleActivity() {
-    private var recycleBinContentSize = 0
     private lateinit var binding: ActivitySettingsBinding
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -95,20 +88,13 @@ class SettingsActivity : SimpleActivity() {
         setupFilenamePattern()
         setupApiEndpoint()
         setupExtension()
-        setupBitrate()
-        setupSamplingRate()
-        setupMicrophoneMode()
         setupAutoSend()
-        setupUseRecycleBin()
-        setupEmptyRecycleBin()
         updateTextColors(binding.settingsNestedScrollview)
 
         arrayOf(
             binding.settingsColorCustomizationSectionLabel,
             binding.settingsGeneralSettingsLabel,
-            binding.settingsRecordingSectionLabel,
-            binding.settingsAudioSectionLabel,
-            binding.settingsRecycleBinLabel
+            binding.settingsRecordingSectionLabel
         ).forEach {
             it.setTextColor(getProperPrimaryColor())
         }
@@ -287,24 +273,6 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    private fun setupBitrate() {
-        binding.settingsBitrate.text = getBitrateText(config.bitrate)
-        binding.settingsBitrateHolder.setOnClickListener {
-            val items = BITRATES[config.extension]!!
-                .map { RadioItem(it, getBitrateText(it)) } as ArrayList
-
-            RadioGroupDialog(this@SettingsActivity, items, config.bitrate) {
-                config.bitrate = it as Int
-                binding.settingsBitrate.text = getBitrateText(config.bitrate)
-                adjustSamplingRate()
-            }
-        }
-    }
-
-    private fun getBitrateText(value: Int): String {
-        return getString(R.string.bitrate_value).format(value / 1000)
-    }
-
     private fun adjustBitrate() {
         val availableBitrates = BITRATES[config.extension]!!
         if (!availableBitrates.contains(config.bitrate)) {
@@ -313,25 +281,7 @@ class SettingsActivity : SimpleActivity() {
                 ?: DEFAULT_BITRATE
 
             config.bitrate = closestBitrate
-            binding.settingsBitrate.text = getBitrateText(config.bitrate)
         }
-    }
-
-    private fun setupSamplingRate() {
-        binding.settingsSamplingRate.text = getSamplingRateText(config.samplingRate)
-        binding.settingsSamplingRateHolder.setOnClickListener {
-            val items = getSamplingRatesArray()
-                .map { RadioItem(it, getSamplingRateText(it)) } as ArrayList
-
-            RadioGroupDialog(this@SettingsActivity, items, config.samplingRate) {
-                config.samplingRate = it as Int
-                binding.settingsSamplingRate.text = getSamplingRateText(config.samplingRate)
-            }
-        }
-    }
-
-    private fun getSamplingRateText(value: Int): String {
-        return getString(R.string.sampling_rate_value).format(value)
     }
 
     private fun getSamplingRatesArray(): ArrayList<Int> {
@@ -351,7 +301,6 @@ class SettingsActivity : SimpleActivity() {
             } else {
                 config.samplingRate = availableSamplingRates.last()
             }
-            binding.settingsSamplingRate.text = getSamplingRateText(config.samplingRate)
         }
     }
 
@@ -372,110 +321,6 @@ class SettingsActivity : SimpleActivity() {
                 AutoSendHelper.schedule(this)
                 AutoSendHelper.stopWatching()
             }
-        }
-    }
-
-    private fun setupUseRecycleBin() {
-        updateRecycleBinButtons()
-        binding.settingsUseRecycleBin.isChecked = config.useRecycleBin
-        binding.settingsUseRecycleBinHolder.setOnClickListener {
-            binding.settingsUseRecycleBin.toggle()
-            config.useRecycleBin = binding.settingsUseRecycleBin.isChecked
-            updateRecycleBinButtons()
-        }
-    }
-
-    private fun updateRecycleBinButtons() {
-        binding.settingsEmptyRecycleBinHolder.beVisibleIf(config.useRecycleBin)
-    }
-
-    private fun setupEmptyRecycleBin() {
-        ensureBackgroundThread {
-            try {
-                recycleBinContentSize = getAllRecordings(trashed = true).sumByInt { it.size }
-            } catch (_: Exception) {
-            }
-
-            runOnUiThread {
-                binding.settingsEmptyRecycleBinSize.text = recycleBinContentSize.formatSize()
-            }
-        }
-
-        binding.settingsEmptyRecycleBinHolder.setOnClickListener {
-            if (recycleBinContentSize == 0) {
-                toast(org.fossify.commons.R.string.recycle_bin_empty)
-            } else {
-                ConfirmationDialog(
-                    activity = this,
-                    message = "",
-                    messageId = org.fossify.commons.R.string.empty_recycle_bin_confirmation,
-                    positive = org.fossify.commons.R.string.yes,
-                    negative = org.fossify.commons.R.string.no
-                ) {
-                    ensureBackgroundThread {
-                        deleteTrashedRecordings()
-                        runOnUiThread {
-                            recycleBinContentSize = 0
-                            binding.settingsEmptyRecycleBinSize.text = 0.formatSize()
-                            EventBus.getDefault().post(Events.RecordingTrashUpdated())
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun setupMicrophoneMode() {
-        binding.settingsMicrophoneMode.text = config.getMicrophoneModeText(config.microphoneMode)
-        binding.settingsMicrophoneModeHolder.setOnClickListener {
-            if (config.wasMicModeWarningShown) {
-                showMicrophoneModeDialog()
-            } else {
-                ConfirmationDialog(
-                    activity = this,
-                    dialogTitle = getString(R.string.microphone_mode),
-                    message = getString(R.string.change_microphone_mode_confirmation),
-                    negative = 0,
-                    positive = org.fossify.commons.R.string.ok
-                ) {
-                    config.wasMicModeWarningShown = true
-                    showMicrophoneModeDialog()
-                }
-            }
-        }
-    }
-
-    private fun showMicrophoneModeDialog() {
-        val items = getMediaRecorderAudioSources()
-            .map { microphoneMode ->
-                RadioItem(
-                    id = microphoneMode,
-                    title = config.getMicrophoneModeText(microphoneMode)
-                )
-            } as ArrayList
-
-        RadioGroupDialog(
-            activity = this@SettingsActivity,
-            items = items,
-            checkedItemId = config.microphoneMode
-        ) {
-            config.microphoneMode = it as Int
-            binding.settingsMicrophoneMode.text = config.getMicrophoneModeText(config.microphoneMode)
-        }
-    }
-
-    private fun getMediaRecorderAudioSources(): List<Int> {
-        return buildList {
-            add(MediaRecorder.AudioSource.DEFAULT)
-            add(MediaRecorder.AudioSource.CAMCORDER)
-            add(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
-
-            if (isQPlus()) {
-                add(MediaRecorder.AudioSource.VOICE_PERFORMANCE)
-            }
-
-            add(MediaRecorder.AudioSource.VOICE_RECOGNITION)
-            add(MediaRecorder.AudioSource.UNPROCESSED)
         }
     }
 }
