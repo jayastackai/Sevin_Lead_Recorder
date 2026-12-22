@@ -98,9 +98,6 @@ class SettingsActivity : SimpleActivity() {
         setupBitrate()
         setupSamplingRate()
         setupMicrophoneMode()
-        setupRecordAfterLaunch()
-        setupKeepScreenOn()
-        setupNoiseReduction()
         setupAutoSend()
         setupUseRecycleBin()
         setupEmptyRecycleBin()
@@ -358,22 +355,6 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    private fun setupRecordAfterLaunch() {
-        binding.settingsRecordAfterLaunch.isChecked = config.recordAfterLaunch
-        binding.settingsRecordAfterLaunchHolder.setOnClickListener {
-            binding.settingsRecordAfterLaunch.toggle()
-            config.recordAfterLaunch = binding.settingsRecordAfterLaunch.isChecked
-        }
-    }
-
-    private fun setupKeepScreenOn() {
-        binding.settingsKeepScreenOn.isChecked = config.keepScreenOn
-        binding.settingsKeepScreenOnHolder.setOnClickListener {
-            binding.settingsKeepScreenOn.toggle()
-            config.keepScreenOn = binding.settingsKeepScreenOn.isChecked
-        }
-    }
-
     private fun setupAutoSend() {
         binding.settingsAutoSend.isChecked = config.autoSendRecordings
         binding.settingsAutoSendHolder.setOnClickListener {
@@ -391,14 +372,6 @@ class SettingsActivity : SimpleActivity() {
                 AutoSendHelper.schedule(this)
                 AutoSendHelper.stopWatching()
             }
-        }
-    }
-
-    private fun setupNoiseReduction() {
-        binding.settingsNoiseReduction.isChecked = config.noiseReduction
-        binding.settingsNoiseReductionHolder.setOnClickListener {
-            binding.settingsNoiseReduction.toggle()
-            config.noiseReduction = binding.settingsNoiseReduction.isChecked
         }
     }
 
