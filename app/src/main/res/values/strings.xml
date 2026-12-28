@@ -295,7 +295,7 @@
     <string name="agents_info">%1$s · %2$d calls</string>
     <string name="conversa_server_settings">Server settings</string>
     <string name="conversa_server_address">Server address</string>
-    <string name="conversa_server_invalid">Enter a full https address, for example https://example.ngrok-free.dev</string>
+    <string name="conversa_server_invalid">Enter a full https address, for example https://conversa-iq.thevertical.ai</string>
     <string name="main_more_options">More options</string>
     <string name="lib_search_hint">Search call ID, customer or phone…</string>
     <string name="lib_search">Search</string>
