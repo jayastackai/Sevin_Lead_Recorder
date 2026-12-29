@@ -80,6 +80,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             }
         }
         binding.libraryStatus.setOnClickListener { reload() }
+        binding.libraryRefresh.setOnRefreshListener { reload() }
         setupColors()
         reload()
     }
@@ -91,6 +92,12 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
 
     override fun onResume() {
         setupColors()
+    }
+
+    override fun onPageShown() {
+        if (isAttachedToWindow) {
+            reload()
+        }
     }
 
     override fun onPause() {
@@ -349,6 +356,7 @@ class CallLibraryFragment(context: Context, attributeSet: AttributeSet) :
             }
 
             binding.libraryLoading.beGone()
+            binding.libraryRefresh.isRefreshing = false
             result.onSuccess { showCalls(next, it) }.onFailure { showError(it) }
         }
     }

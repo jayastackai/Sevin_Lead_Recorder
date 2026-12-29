@@ -299,6 +299,7 @@ class MainActivity : SimpleActivity() {
         binding.viewPager.onPageChangeListener {
             binding.mainTabsHolder.getTabAt(it)?.select()
             updateMainMenuVisibility(it)
+            getPagerAdapter()?.onPageSelected(it)
         }
 
         val lastUsedPage = config.lastUsedViewPagerPage.coerceIn(0, pages.size - 1)

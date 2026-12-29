@@ -53,12 +53,19 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         super.onAttachedToWindow()
         binding.dashboardPeriod.setOnClickListener { showPeriodMenu() }
         binding.dashboardStatus.setOnClickListener { load() }
+        binding.dashboardRefresh.setOnRefreshListener { load(pulled = true) }
         setupColors()
         load()
     }
 
     override fun onResume() {
         setupColors()
+    }
+
+    override fun onPageShown() {
+        if (isAttachedToWindow) {
+            load(pulled = true)
+        }
     }
 
     override fun onDestroy() {
@@ -107,7 +114,8 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
 
     private fun currentUser(): ConversaUser? = ConversaUser.fromJson(context.config.conversaUser)
 
-    private fun load() {
+    /** [pulled] keeps the numbers on screen while the new ones load, for pull-down and tab refreshes. */
+    private fun load(pulled: Boolean = false) {
         val user = currentUser()
         if (user == null) {
             goToLogin()
@@ -118,11 +126,13 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         binding.dashboardRole.text = context.getString(
             R.string.dash_role_org, user.role.lowercase().replace('_', ' '), user.organization
         ).trimEnd(' ', '·')
-        binding.dashboardContent.beGone()
+        if (!pulled) {
+            binding.dashboardContent.beGone()
+        }
         if (user.isAgent) {
             val id = ++requestId
             binding.dashboardStatus.beGone()
-            binding.dashboardLoading.beVisible()
+            binding.dashboardLoading.beVisibleIf(!pulled)
             loadAgent(id)
             return
         }
@@ -134,7 +144,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
 
         val id = ++requestId
         binding.dashboardStatus.beGone()
-        binding.dashboardLoading.beVisible()
+        binding.dashboardLoading.beVisibleIf(!pulled)
         if (user.isOrganizationWide) {
             loadOrganization(id, user)
         } else {
@@ -238,6 +248,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
     }
 
     private fun render(data: DashboardData) {
+        binding.dashboardRefresh.isRefreshing = false
         binding.dashboardLoading.beGone()
         binding.dashboardStatus.beGone()
         renderKpis(data)
@@ -401,6 +412,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
     private fun color(colorRes: Int) = ContextCompat.getColor(context, colorRes)
 
     private fun showError(error: Throwable) {
+        binding.dashboardRefresh.isRefreshing = false
         binding.dashboardLoading.beGone()
         if (error is ConversaException && error.code == SESSION_EXPIRED) {
             goToLogin()

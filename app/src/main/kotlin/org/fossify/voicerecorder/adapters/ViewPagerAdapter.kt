@@ -10,6 +10,7 @@ import org.fossify.voicerecorder.fragments.FolderFragment
 import org.fossify.voicerecorder.fragments.MyViewPagerFragment
 
 /** The tabs of the main screen. [pages] holds the page keys in display order, which depend on the user's role. */
+@Suppress("TooManyFunctions")
 class ViewPagerAdapter(
     private val activity: SimpleActivity,
     val pages: List<Int>
@@ -71,6 +72,10 @@ class ViewPagerAdapter(
         for (i in 0 until fragments.size()) {
             fragments.valueAt(i).onResume()
         }
+    }
+
+    fun onPageSelected(position: Int) {
+        fragments[position]?.onPageShown()
     }
 
     fun onPause() {
