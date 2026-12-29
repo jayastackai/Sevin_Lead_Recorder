@@ -3,6 +3,8 @@ package org.fossify.voicerecorder.fragments
 import android.content.Context
 import android.net.Uri
 import android.util.AttributeSet
+import android.util.Log
+import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.core.widget.doAfterTextChanged
 import org.fossify.commons.extensions.beVisibleIf
@@ -240,6 +242,11 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
                 adapter.deselect(file.uri)
             }
 
+            result.exceptionOrNull()?.let {
+                Log.e(TAG, "Sending ${file.name} to the CRM failed", it)
+                context.toast(it.message ?: it.javaClass.simpleName, Toast.LENGTH_LONG)
+            }
+
             adapter.setStatus(file.uri, if (result.isSuccess) SEND_SENT else SEND_FAILED)
             sendNext()
         }
@@ -261,3 +268,4 @@ class FolderFragment(context: Context, attributeSet: AttributeSet) :
 }
 
 private const val PROGRESS_INTERVAL_MS = 300L
+private const val TAG = "FolderFragment"
