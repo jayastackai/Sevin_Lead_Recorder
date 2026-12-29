@@ -23,6 +23,7 @@ import org.fossify.voicerecorder.databinding.ItemLegendBinding
 import org.fossify.voicerecorder.extensions.config
 import org.fossify.voicerecorder.helpers.AgentSheets
 import org.fossify.voicerecorder.helpers.ConversaApi
+import org.fossify.voicerecorder.helpers.DayPoint
 import org.fossify.voicerecorder.helpers.ConversaException
 import org.fossify.voicerecorder.helpers.ConversaUser
 import org.fossify.voicerecorder.helpers.DashRow
@@ -340,8 +341,18 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         }
     }
 
-    private fun showVolume(trend: List<org.fossify.voicerecorder.helpers.DayPoint>) {
-        val days = trend.takeLast(VOLUME_DAYS)
+    /** The last [VOLUME_DAYS] days ending today, with 0 calls for days the platform sent nothing for. */
+    private fun lastDays(trend: List<DayPoint>): List<DayPoint> {
+        val byDay = trend.associateBy { it.date.take(DATE_KEY_LENGTH) }
+        val today = LocalDate.now(ZoneOffset.UTC)
+        return (VOLUME_DAYS - 1 downTo 0).map { back ->
+            val day = today.minusDays(back.toLong()).toString()
+            byDay[day]?.copy(date = day) ?: DayPoint(day, null, 0, 0, 0)
+        }
+    }
+
+    private fun showVolume(trend: List<DayPoint>) {
+        val days = lastDays(trend)
         binding.dashboardTrendCard.beVisibleIf(days.isNotEmpty())
         binding.dashboardTrendChart.onSelect = { index ->
             val calls = days.getOrNull(index)?.calls ?: 0
@@ -447,6 +458,7 @@ class DashboardFragment(context: Context, attributeSet: AttributeSet) :
         private const val VOLUME_DAYS = 5
         private const val LAST7_BACK = 6L
         private const val LAST30_BACK = 29L
+        private const val DATE_KEY_LENGTH = 10
         private const val AGENT_CALL_LIMIT = 1000
         private const val SESSION_EXPIRED = "SESSION_EXPIRED"
         private const val AGENT_LIMIT = 10
